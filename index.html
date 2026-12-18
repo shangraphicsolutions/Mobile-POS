@@ -594,13 +594,26 @@
     let cloudConfig = null;
     let isApplyingRemoteUpdate = false;
 
+    function normalizeRoomId(roomId) {
+      const cleaned = String(roomId || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return cleaned || 'shan-mobile-pos';
+    }
+
     function loadSavedCloudConfig() {
       try {
         const raw = localStorage.getItem(CLOUD_CFG_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.roomId && parsed.firebaseConfig && parsed.firebaseConfig.projectId) {
-          return parsed;
+        const cfg = parsed?.firebaseConfig;
+        if (parsed && cfg && cfg.apiKey && cfg.projectId) {
+          return {
+            roomId: normalizeRoomId(parsed.roomId),
+            firebaseConfig: cfg
+          };
         }
       } catch (e) {}
       return null;
@@ -626,8 +639,9 @@
 
     function getCloudDocRef() {
       if (!cloudDb || !cloudConfig) return null;
-      const appId = cloudConfig.firebaseConfig.projectId;
-      return doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shan_pos_rooms', cloudConfig.roomId);
+      const appId = normalizeRoomId(cloudConfig.firebaseConfig.projectId);
+      const roomId = normalizeRoomId(cloudConfig.roomId);
+      return doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shan_pos_rooms', roomId);
     }
 
     async function pushLocalStateToCloud() {
@@ -637,14 +651,15 @@
       try {
         updateCloudBadge('syncing', 'Syncing...');
         await setDoc(ref, {
-          jobs: window.jobs || [],
-          serviceCatalog: window.serviceCatalog || {},
-          conditionOptions: window.conditionOptions || [],
-          accessoryOptions: window.accessoryOptions || [],
+          jobs: Array.isArray(window.jobs) ? window.jobs : (typeof jobs !== 'undefined' ? jobs : []),
+          serviceCatalog: window.serviceCatalog || (typeof serviceCatalog !== 'undefined' ? serviceCatalog : {}),
+          conditionOptions: window.conditionOptions || (typeof conditionOptions !== 'undefined' ? conditionOptions : []),
+          accessoryOptions: window.accessoryOptions || (typeof accessoryOptions !== 'undefined' ? accessoryOptions : []),
           updatedAt: Date.now()
         }, { merge: true });
         updateCloudBadge('synced', 'Cloud Synced');
       } catch (err) {
+        console.error('Cloud push error:', err);
         updateCloudBadge('error', 'Sync Failed');
       }
     }
@@ -744,7 +759,7 @@
 
     window.saveCloudConfig = async function (e) {
       e.preventDefault();
-      const roomId = document.getElementById('cloud-room-id').value.trim();
+      const roomId = normalizeRoomId(document.getElementById('cloud-room-id').value);
       const rawJson = document.getElementById('cloud-firebase-json').value.trim();
       let parsedCfg;
       try {
@@ -753,7 +768,7 @@
         window.showStatusBanner('Firebase Config JSON is invalid.', 'error');
         return;
       }
-      if (!parsedCfg.apiKey || !parsedCfg.projectId) {
+      if (!parsedCfg || !parsedCfg.apiKey || !parsedCfg.projectId) {
         window.showStatusBanner('Firebase Config must include apiKey and projectId.', 'error');
         return;
       }
@@ -773,6 +788,7 @@
             await pushLocalStateToCloud();
           }
         } catch (err) {
+          console.error('Cloud initial sync error:', err);
           updateCloudBadge('error', 'Cloud Rules Error');
         }
       }
@@ -970,9 +986,17 @@
     let serviceCatalog = JSON.parse(localStorage.getItem('shan_pos_catalog') || 'null') || DEFAULT_SERVICE_CATALOG;
     let conditionOptions = JSON.parse(localStorage.getItem('shan_pos_conditions') || 'null') || DEFAULT_CONDITIONS;
     let accessoryOptions = JSON.parse(localStorage.getItem('shan_pos_accessories') || 'null') || DEFAULT_ACCESSORIES;
+    window.jobs = jobs;
+    window.serviceCatalog = serviceCatalog;
+    window.conditionOptions = conditionOptions;
+    window.accessoryOptions = accessoryOptions;
     let activeEditorSection = null;
 
     function persistData() {
+      window.jobs = jobs;
+      window.serviceCatalog = serviceCatalog;
+      window.conditionOptions = conditionOptions;
+      window.accessoryOptions = accessoryOptions;
       localStorage.setItem('shan_pos_jobs', JSON.stringify(jobs));
       localStorage.setItem('shan_pos_catalog', JSON.stringify(serviceCatalog));
       localStorage.setItem('shan_pos_conditions', JSON.stringify(conditionOptions));
