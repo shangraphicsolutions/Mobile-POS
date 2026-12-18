@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shan Mobile Repair POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <!-- Top Header & Navigation -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight">Shan Mobile Repair POS</h1>
+          <p class="text-xs text-slate-400">Advanced Repair Shop Management System</p>
+        </div>
+        <button onclick="openNewJobModal()"
+          class="sm:hidden px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">
+          + New Job
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <button id="tab-btn-jobs" onclick="switchMainTab('jobs')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white whitespace-nowrap transition">
+          Repair Jobs
+        </button>
+        <button id="tab-btn-earnings" onclick="switchMainTab('earnings')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">
+          Total Earnings
+        </button>
+        <button id="tab-btn-pay" onclick="switchMainTab('pay')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 whitespace-nowrap transition">
+          Pay
+        </button>
+        <button id="tab-btn-edit" onclick="switchMainTab('edit')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700 whitespace-nowrap transition flex items-center gap-1">
+          🔒 EDIT
+        </button>
+        <button onclick="openNewJobModal()"
+          class="hidden sm:inline-flex px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow whitespace-nowrap ml-1">
+          + New Repair Job
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Status Banner -->
+  <div id="status-banner" class="hidden max-w-5xl mx-auto px-4 mt-3">
+    <div id="status-banner-inner" class="rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm border"></div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-5">
+
+    <!-- JOBS TAB -->
+    <section id="tab-jobs" class="space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Jobs</p>
+          <p id="jobs-stat-total-jobs" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Billed</p>
+          <p id="jobs-stat-total-billed" class="text-2xl font-extrabold text-blue-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Collected</p>
+          <p id="jobs-stat-total-collected" class="text-2xl font-extrabold text-emerald-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Pending Balance</p>
+          <p id="jobs-stat-total-pending" class="text-2xl font-extrabold text-amber-600 mt-1">Rs. 0</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <input id="job-search" type="text" oninput="renderJobs()"
+          placeholder="Search by Job #, Customer, Phone, or Model..."
+          class="w-full sm:w-80 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none shadow-sm" />
+        <div class="flex items-center gap-2">
+          <select id="job-filter-status" onchange="renderJobs()"
+            class="px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm outline-none">
+            <option value="ALL">All Status</option>
+            <option value="OPEN">OPEN</option>
+            <option value="CLOSED">CLOSED</option>
+          </select>
+          <button onclick="exportBackup()"
+            class="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">
+            Export
+          </button>
+          <label class="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm cursor-pointer">
+            Import
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div id="jobs-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- EARNINGS TAB -->
+    <section id="tab-earnings" class="hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Jobs</p>
+          <p id="stat-total-jobs" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Billed</p>
+          <p id="stat-total-billed" class="text-2xl font-extrabold text-blue-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Total Collected</p>
+          <p id="stat-total-collected" class="text-2xl font-extrabold text-emerald-600 mt-1">Rs. 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-bold text-slate-400 uppercase">Pending Balance</p>
+          <p id="stat-total-pending" class="text-2xl font-extrabold text-amber-600 mt-1">Rs. 0</p>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-extrabold text-slate-800 uppercase mb-3">Recent Transactions</h2>
+        <div id="earnings-table" class="overflow-x-auto text-sm"></div>
+      </div>
+    </section>
+
+    <!-- PAY (TECHNICIAN COMMISSION) TAB -->
+    <section id="tab-pay" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-base font-extrabold text-slate-900">Technician Commission Summary</h2>
+        <p class="text-xs text-slate-500 mt-1">Calculated from closed &amp; open jobs based on prices configured in the EDIT tab.</p>
+        <div id="pay-summary" class="mt-4 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- EDIT TAB (PASSWORD PROTECTED) -->
+    <section id="tab-edit" class="hidden space-y-4">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold text-amber-900">🔓 EDIT Mode Unlocked</h2>
+          <p class="text-xs text-amber-700">Edit service prices &amp; technician commissions below. Leaving this tab locks it automatically.</p>
+        </div>
+        <button onclick="saveServiceCatalog()"
+          class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow">
+          Save All Changes
+        </button>
+      </div>
+      <div id="edit-catalog-container" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- PASSWORD MODAL FOR EDIT TAB -->
+  <div id="edit-password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">🔒 Enter EDIT Password</h3>
+        <button onclick="closeEditPasswordModal()" class="text-slate-300 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitEditPassword(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label>
+          <input id="edit-password-input" type="password" inputmode="numeric" placeholder="Enter password..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-bold tracking-widest" />
+          <p id="edit-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">Incorrect password. Please try again.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeEditPasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NEW / EDIT REPAIR JOB MODAL -->
+  <div id="job-modal" class="hidden fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between sticky top-0 z-10">
+        <div>
+          <h3 id="job-modal-title" class="text-base font-extrabold">New Repair Job</h3>
+          <p class="text-xs text-slate-300">Fill customer, device, lock, condition, accessories &amp; services</p>
+        </div>
+        <button onclick="closeJobModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg">&times;</button>
+      </div>
+
+      <form id="job-form" onsubmit="saveJob(event)" class="p-4 sm:p-5 space-y-5">
+        <input type="hidden" id="editing-job-id" value="" />
+
+        <!-- CUSTOMER DETAILS -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Customer Details</h4>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Customer Name *</label>
+            <input id="cust-name" type="text" required placeholder="e.g. Kasun"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Address *</label>
+            <input id="cust-address" type="text" required placeholder="e.g. No. 12, Main Street, Ratnapura"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number (10 Digits) *</label>
+            <input id="cust-phone" type="tel" maxlength="10" inputmode="numeric" required placeholder="0771234567"
+              oninput="sanitizePhoneInput(this, 'phone-count-label')"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold tracking-wide outline-none focus:border-blue-500" />
+            <div class="flex items-center justify-between mt-1.5">
+              <span id="phone-count-label" class="text-xs font-bold text-slate-400">0 / 10 digits</span>
+              <button type="button" onclick="addExtraPhoneField()"
+                class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold border border-blue-200 transition">
+                + Add Other Phone Number
+              </button>
+            </div>
+            <div id="extra-phones-container" class="space-y-2 mt-2"></div>
+          </div>
+        </div>
+
+        <!-- DEVICE MODEL & COLOUR -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Device Model &amp; Colour (2010–2026 Catalog)</h4>
+          <div class="relative">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Phone Model / Model Number *</label>
+            <input id="device-model" type="text" required autocomplete="off"
+              oninput="onModelSearchInput(this.value)"
+              placeholder="Type model name or code (e.g. Nokia 105, Redmi Note 15)..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold outline-none focus:border-blue-500" />
+            <div id="model-suggestions" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto"></div>
+          </div>
+
+          <!-- Selected Model Info & Inline Category Dropdown -->
+          <div id="selected-model-card" class="hidden bg-white rounded-xl p-3.5 border border-blue-200 space-y-2">
+            <div>
+              <p id="model-card-title" class="text-sm font-extrabold text-slate-900"></p>
+              <p id="model-card-meta" class="text-xs text-slate-500"></p>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Category (Change if wrong):</span>
+              <select id="inline-category-select" onchange="syncCategoryChange(this.value)"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-blue-900 outline-none">
+                <option value="Button Phone">Button Phone</option>
+                <option value="Micro Type Android Phone">Micro Type Android Phone</option>
+                <option value="Type C Android Phone">Type C Android Phone</option>
+                <option value="iPhone">iPhone</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Native Phone Colour Dropdown -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Phone Colour</label>
+              <select id="device-colour"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold outline-none focus:border-blue-500">
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">IMEI / Serial Number</label>
+              <input id="device-imei" type="text" placeholder="Optional IMEI or Serial #"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none focus:border-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- DEVICE LOCK DETAILS -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Device Lock / Passcode / Pattern Details</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="lock-type" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold outline-none">
+              <option value="None">No Lock / Unlocked</option>
+              <option value="PIN">PIN</option>
+              <option value="Password">Password</option>
+              <option value="Pattern">Pattern</option>
+            </select>
+            <input id="lock-value" type="text" placeholder="PIN / Passcode / Pattern notes"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none" />
+          </div>
+        </div>
+
+        <!-- CONDITION CHECKLIST -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Device Condition</h4>
+          <div id="condition-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
+          <textarea id="condition-notes" rows="2" placeholder="Additional condition notes (e.g. Drop Damage)"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm outline-none"></textarea>
+          <div class="flex justify-end">
+            <button type="button" onclick="openSectionEditor('conditions')"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold shadow-sm transition">
+              + Add New/Edit
+            </button>
+          </div>
+        </div>
+
+        <!-- ACCESSORIES RECEIVED -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Accessories Received *</h4>
+            <p class="text-[11px] text-slate-500">Select at least one accessory option</p>
+          </div>
+          <div id="accessory-options-container" class="grid grid-cols-2 gap-2 text-sm"></div>
+          <div class="flex justify-end">
+            <button type="button" onclick="openSectionEditor('accessories')"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold shadow-sm transition">
+              + Add New/Edit
+            </button>
+          </div>
+        </div>
+
+        <!-- PLANNED SERVICES / PARTS -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Planned Services / Parts *</h4>
+            <p class="text-[11px] text-slate-500">Tick a service to add it; untick to remove it. At least one item is required.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Device Category</label>
+            <select id="service-category-select" onchange="syncCategoryChange(this.value)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold outline-none">
+              <option value="Button Phone">Button Phone</option>
+              <option value="Micro Type Android Phone">Micro Type Android Phone</option>
+              <option value="Type C Android Phone">Type C Android Phone</option>
+              <option value="iPhone">iPhone</option>
+            </select>
+          </div>
+
+          <!-- Non-scrolling Checkbox List -->
+          <div id="service-chips-container" class="space-y-2"></div>
+
+          <!-- Button Phone Auto Discount Box -->
+          <div id="auto-discount-box" class="hidden rounded-xl p-3 bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
+            <div>
+              <p class="font-extrabold text-emerald-900">Auto Discount (Button Phone)</p>
+              <p id="auto-discount-desc" class="text-[11px] text-emerald-700">2 repairs: -Rs. 100 • 3: -Rs. 200 • 4: -Rs. 300 • 5: -Rs. 400</p>
+            </div>
+            <span id="auto-discount-amount" class="text-sm font-extrabold text-emerald-700 shrink-0">- Rs. 0</span>
+          </div>
+
+          <!-- Custom Service Input -->
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <input id="custom-service-desc" type="text" placeholder="Service / Part description..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none" />
+            <input id="custom-service-price" type="number" min="0" placeholder="Price (Rs.)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm outline-none" />
+            <button type="button" onclick="addCustomServiceItem()"
+              class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow">
+              + Add Item
+            </button>
+          </div>
+
+          <!-- Selected Services List -->
+          <div id="selected-services-list" class="space-y-1.5 pt-2"></div>
+
+          <!-- Estimated Total & Advance Paid (at bottom) -->
+          <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-3 mt-3">
+            <div id="form-subtotal-row" class="hidden flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Subtotal</span>
+              <span id="form-subtotal">Rs. 0</span>
+            </div>
+            <div id="form-discount-row" class="hidden flex items-center justify-between text-xs font-bold text-emerald-600">
+              <span>Auto Discount</span>
+              <span id="form-discount">- Rs. 0</span>
+            </div>
+            <div class="flex items-center justify-between text-sm font-extrabold">
+              <span>Estimated Total</span>
+              <span id="form-estimated-total" class="text-blue-600 text-lg">Rs. 0</span>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Advance Paid (Rs.)</label>
+              <input id="cust-advance" type="number" min="0" value="0"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold outline-none focus:border-blue-500" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="openSectionEditor('services')"
+              class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold shadow-sm transition">
+              + Add New/Edit
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeJobModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">Cancel</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold shadow-lg">
+            Save Repair Bill
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BILL DETAIL / RECEIPT MODAL -->
+  <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-4">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="bill-modal-title" class="text-base font-extrabold">JOB-0101 — Repair Bill</h3>
+          <p id="bill-modal-sub" class="text-xs text-slate-300"></p>
+        </div>
+        <button onclick="closeBillModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg">&times;</button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-add-advance" onclick="openAddAdvanceModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">+ Add Advance</button>
+          <button id="btn-close-finalize" onclick="openCloseFinalizeModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">Close &amp; Finalize</button>
+          <button onclick="editCurrentBill()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">Edit Bill</button>
+          <button onclick="printBill('A5')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold">Print A5 Invoice</button>
+          <button onclick="printBill('80mm')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Print 80mm Thermal</button>
+          <button onclick="deleteCurrentBill()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200">Delete Job</button>
+        </div>
+
+        <!-- Printable Receipt Preview -->
+        <div id="print-area" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ADVANCE MODAL -->
+  <div id="advance-modal" class="hidden fixed inset-0 z-60 bg-slate-900/75 flex items-center justify-center p-4" style="z-index: 60;">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">+ Add Additional Advance</h3>
+        <button onclick="closeAdvanceModal()" class="text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitAddAdvance(event)" class="p-5 space-y-3">
+        <p id="advance-modal-info" class="text-xs text-slate-600 font-medium"></p>
+        <input id="extra-advance-amount" type="number" min="1" required placeholder="Amount (Rs.)"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-emerald-500" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeAdvanceModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save Advance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CLOSE & FINALIZE MODAL -->
+  <div id="finalize-modal" class="hidden fixed inset-0 z-60 bg-slate-900/75 flex items-center justify-center p-4" style="z-index: 60;">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Close &amp; Finalize Bill</h3>
+        <button onclick="closeFinalizeModal()" class="text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitCloseAndFinalize(event)" class="p-5 space-y-3">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1">
+          <div class="flex justify-between"><span>Total Amount:</span><strong id="fin-total">Rs. 0</strong></div>
+          <div class="flex justify-between"><span>Advance Paid:</span><strong id="fin-advance" class="text-emerald-600">Rs. 0</strong></div>
+          <div class="flex justify-between text-sm pt-1 border-t border-slate-200"><span>Balance Due:</span><strong id="fin-due" class="text-blue-700">Rs. 0</strong></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cash Given by Customer (Rs.)</label>
+          <input id="fin-cash-given" type="number" min="0" required oninput="updateFinalizeBalance()"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center justify-between bg-indigo-50 rounded-xl px-3.5 py-2.5 text-sm font-extrabold">
+          <span>Balance / Change:</span>
+          <span id="fin-change" class="text-indigo-700">Rs. 0</span>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeFinalizeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Finalize &amp; Print</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRINT FALLBACK MODAL (FOR IFRAMES / PREVIEW) -->
+  <div id="print-fallback-modal" class="hidden fixed inset-0 bg-slate-900/80 flex items-center justify-center p-4" style="z-index: 70;">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+        <span class="text-sm font-extrabold">Printable Bill Preview</span>
+        <button onclick="closePrintFallbackAndBill()" class="text-lg font-bold">&times;</button>
+      </div>
+      <div id="print-fallback-content" class="p-4 max-h-[65vh] overflow-y-auto text-sm"></div>
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closePrintFallbackAndBill()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Close</button>
+        <button onclick="triggerWindowPrint()" class="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow">Print Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE JOB PASSWORD MODAL -->
+  <div id="delete-password-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4" style="z-index: 65;">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="bg-rose-700 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">🔒 Admin Password to Delete Job</h3>
+        <button onclick="closeDeletePasswordModal()" class="text-rose-200 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="submitDeletePassword(event)" class="p-5 space-y-4">
+        <p id="delete-modal-job-label" class="text-xs font-semibold text-slate-600"></p>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Admin Password</label>
+          <input id="delete-password-input" type="password" inputmode="numeric" placeholder="Enter admin password..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none text-sm font-bold tracking-widest" />
+          <p id="delete-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">Incorrect password. Job was not deleted.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeDeletePasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow">Confirm Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SECTION OPTIONS EDITOR MODAL (CONDITIONS / ACCESSORIES / SERVICES) -->
+  <div id="section-editor-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4" style="z-index: 68;">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="section-editor-title" class="text-sm font-extrabold">Add New / Edit Options</h3>
+          <p id="section-editor-sub" class="text-[11px] text-slate-300">Rename existing items, remove, or add new ones</p>
+        </div>
+        <button type="button" onclick="closeSectionEditor()" class="text-slate-300 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div id="section-editor-list" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 space-y-2.5 shrink-0">
+        <button type="button" onclick="addSectionEditorRow()"
+          class="w-full py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition">
+          + Add New Option
+        </button>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeSectionEditor()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold">Cancel</button>
+          <button type="button" onclick="saveSectionEditor()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- CONFIGURATION & CATALOG ---
+    const EDIT_PASSWORD = '5510399';
+    let editTabUnlocked = false;
+    let activeJobId = null;
+    let formSelectedServices = [];
+
+    const PHONE_COLOURS = [
+      { name: 'Not Specified', hex: '#cbd5e1' },
+      { name: 'Midnight Black', hex: '#1e293b' },
+      { name: 'Black', hex: '#0f172a' },
+      { name: 'Charcoal', hex: '#334155' },
+      { name: 'Glacier Blue', hex: '#7dd3fc' },
+      { name: 'Blue', hex: '#2563eb' },
+      { name: 'Dark Blue', hex: '#1e3a8a' },
+      { name: 'Cyan', hex: '#06b6d4' },
+      { name: 'Titanium Gray', hex: '#64748b' },
+      { name: 'Graphite', hex: '#475569' },
+      { name: 'Pearl White', hex: '#f8fafc' },
+      { name: 'White', hex: '#ffffff' },
+      { name: 'Forest Green', hex: '#15803d' },
+      { name: 'Gold', hex: '#eab308' },
+      { name: 'Warm Red', hex: '#dc2626' },
+      { name: 'Black / Red', hex: '#991b1b' },
+      { name: 'Awesome Black', hex: '#18181b' },
+      { name: 'Midnight', hex: '#020617' },
+      { name: 'Other', hex: '#94a3b8' }
+    ];
+
+    const PHONE_CATALOG = [
+      { name: 'Nokia 105 (2015)', modelNo: 'RM-1133 / RM-1134', year: 2015, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 105 (2017)', modelNo: 'TA-1010 / TA-1034', year: 2017, category: 'Button Phone', color: 'Blue' },
+      { name: 'Nokia 105 (2019)', modelNo: 'TA-1174 / TA-1203', year: 2019, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 105 (2022)', modelNo: 'TA-1423 / TA-1416', year: 2022, category: 'Button Phone', color: 'Charcoal' },
+      { name: 'Nokia 105 (2023)', modelNo: 'TA-1557 / TA-1575', year: 2023, category: 'Button Phone', color: 'Charcoal' },
+      { name: 'Nokia 105 (2024)', modelNo: 'TA-1683 / TA-1695', year: 2024, category: 'Button Phone', color: 'Charcoal' },
+      { name: 'Nokia 105 4G 4th Edition', modelNo: 'TA-1657 / TA-1668', year: 2024, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 106 (2023)', modelNo: 'TA-1564', year: 2023, category: 'Button Phone', color: 'Charcoal' },
+      { name: 'Nokia 110 (2023)', modelNo: 'TA-1543', year: 2023, category: 'Button Phone', color: 'Charcoal' },
+      { name: 'Nokia 150 (2023)', modelNo: 'TA-1582', year: 2023, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 215 4G', modelNo: 'TA-1284', year: 2020, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 225 4G', modelNo: 'TA-1279', year: 2020, category: 'Button Phone', color: 'Black' },
+      { name: 'Nokia 3310 (2017)', modelNo: 'TA-1008 / TA-1030', year: 2017, category: 'Button Phone', color: 'Dark Blue' },
+      { name: 'Greentel A1', modelNo: 'A1', year: 2023, category: 'Button Phone', color: 'Black' },
+      { name: 'Greentel X1', modelNo: 'X1', year: 2022, category: 'Button Phone', color: 'Black' },
+      { name: 'Itel 2160', modelNo: 'IT2160', year: 2020, category: 'Button Phone', color: 'Black' },
+      { name: 'Itel 5606', modelNo: 'IT5606', year: 2021, category: 'Button Phone', color: 'Dark Blue' },
+      { name: 'Itel 5615', modelNo: 'IT5615', year: 2022, category: 'Button Phone', color: 'Black' },
+      { name: 'Tecno T301', modelNo: 'T301', year: 2020, category: 'Button Phone', color: 'Black' },
+      { name: 'Tecno T402', modelNo: 'T402', year: 2021, category: 'Button Phone', color: 'Dark Blue' },
+      { name: 'Redmi Note 15 Pro+', modelNo: '25104RA29G', year: 2026, category: 'Type C Android Phone', color: 'Glacier Blue' },
+      { name: 'Redmi Note 15 Pro', modelNo: '25090RA29G', year: 2026, category: 'Type C Android Phone', color: 'Midnight Black' },
+      { name: 'Redmi Note 14 Pro', modelNo: '24090RA29G', year: 2025, category: 'Type C Android Phone', color: 'Midnight Black' },
+      { name: 'Redmi Note 13', modelNo: '23129RAA4G', year: 2024, category: 'Type C Android Phone', color: 'Graphite' },
+      { name: 'Samsung Galaxy A15', modelNo: 'SM-A155F', year: 2024, category: 'Type C Android Phone', color: 'Awesome Black' },
+      { name: 'Samsung Galaxy A05', modelNo: 'SM-A055F', year: 2023, category: 'Type C Android Phone', color: 'Black' },
+      { name: 'Samsung Galaxy A04', modelNo: 'SM-A045F', year: 2022, category: 'Type C Android Phone', color: 'Black' },
+      { name: 'Samsung Galaxy J2 Core', modelNo: 'SM-J260G', year: 2018, category: 'Micro Type Android Phone', color: 'Black' },
+      { name: 'iPhone 16 Pro Max', modelNo: 'A3296', year: 2024, category: 'iPhone', color: 'Titanium Gray' },
+      { name: 'iPhone 15', modelNo: 'A3090', year: 2023, category: 'iPhone', color: 'Black' },
+      { name: 'iPhone 14', modelNo: 'A2882', year: 2022, category: 'iPhone', color: 'Midnight' },
+      { name: 'iPhone 13', modelNo: 'A2633', year: 2021, category: 'iPhone', color: 'Midnight' },
+      { name: 'iPhone 11', modelNo: 'A2221', year: 2019, category: 'iPhone', color: 'Black' }
+    ];
+
+    const DEFAULT_SERVICE_CATALOG = {
+      'Button Phone': [
+        { desc: 'Charging Pin with UV Protection', price: 550, comm: 150 },
+        { desc: 'Mic Replacement', price: 550, comm: 150 },
+        { desc: 'Speaker Replacement', price: 600, comm: 150 },
+        { desc: 'Battery Replacement', price: 950, comm: 200 },
+        { desc: 'Battery Pin Replacement', price: 650, comm: 150 },
+        { desc: 'Handsfree Port Replacement', price: 650, comm: 150 },
+        { desc: 'Housing Replacement', price: 750, comm: 200 },
+        { desc: '20p Display Replacement', price: 750, comm: 200 },
+        { desc: '24p Display Replacement', price: 1200, comm: 250 },
+        { desc: 'Display Repaste', price: 200, comm: 100 },
+        { desc: 'Half Short', price: 350, comm: 150 },
+        { desc: 'Path Repair', price: 350, comm: 150 },
+        { desc: 'Keypad Repair', price: 350, comm: 150 },
+        { desc: 'Service/Cleaning', price: 350, comm: 150 },
+        { desc: 'Hi Charge', price: 100, comm: 50 },
+        { desc: 'Sim Tray Replacement', price: 750, comm: 150 }
+      ],
+      'Micro Type Android Phone': [
+        { desc: 'Charging Pin with UV Protection', price: 750, comm: 250 },
+        { desc: 'Mic Replacement', price: 750, comm: 200 },
+        { desc: 'Speaker Replacement', price: 750, comm: 200 },
+        { desc: 'Battery Replacement', price: 2500, comm: 400 },
+        { desc: 'Battery Pin Replacement', price: 750, comm: 200 },
+        { desc: 'Handsfree Port Replacement', price: 750, comm: 200 },
+        { desc: 'Housing Replacement', price: 3500, comm: 500 },
+        { desc: 'Display Repaste', price: 800, comm: 250 },
+        { desc: 'Half Short', price: 450, comm: 200 },
+        { desc: 'Path Repair', price: 450, comm: 200 },
+        { desc: 'Outkey Button Repair', price: 350, comm: 150 },
+        { desc: 'Outkey Flex Replace', price: 850, comm: 200 },
+        { desc: 'Sub Board Replacement', price: 2000, comm: 350 },
+        { desc: 'Ribbon Replacement', price: 1800, comm: 300 },
+        { desc: 'Back Panel Repaste', price: 700, comm: 200 },
+        { desc: 'Service/Cleaning', price: 450, comm: 200 },
+        { desc: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { desc: 'Sim Tray Replacement', price: 950, comm: 200 },
+        { desc: 'Pin Battery hi-charge', price: 200, comm: 100 },
+        { desc: 'Ribbon Battery hi-charge', price: 350, comm: 150 }
+      ],
+      'Type C Android Phone': [
+        { desc: 'Charging Pin with UV Protection', price: 850, comm: 300 },
+        { desc: 'Mic Replacement', price: 750, comm: 200 },
+        { desc: 'Speaker Replacement', price: 850, comm: 250 },
+        { desc: 'Battery Replacement', price: 3500, comm: 500 },
+        { desc: 'Handsfree Port Replacement', price: 750, comm: 200 },
+        { desc: 'Housing Replacement', price: 4000, comm: 600 },
+        { desc: 'Display Repaste', price: 800, comm: 250 },
+        { desc: 'Half Short', price: 450, comm: 200 },
+        { desc: 'Path Repair', price: 450, comm: 200 },
+        { desc: 'Outkey Button Repair', price: 350, comm: 150 },
+        { desc: 'Outkey Flex Replace', price: 850, comm: 200 },
+        { desc: 'Sub Board Replacement', price: 2500, comm: 400 },
+        { desc: 'Ribbon Replacement', price: 1800, comm: 300 },
+        { desc: 'Back Panel Repaste', price: 700, comm: 200 },
+        { desc: 'Service/Cleaning', price: 450, comm: 200 },
+        { desc: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { desc: 'Sim Tray Replacement', price: 950, comm: 200 },
+        { desc: 'Battery hi-charge', price: 350, comm: 150 }
+      ],
+      'iPhone': [
+        { desc: 'Charging Pin Replacement', price: 850, comm: 300 },
+        { desc: 'Mic Replacement', price: 750, comm: 250 },
+        { desc: 'Speaker Replacement', price: 850, comm: 250 },
+        { desc: 'Battery Replacement', price: 3500, comm: 600 },
+        { desc: 'Housing Replacement', price: 4000, comm: 800 },
+        { desc: 'Display Repaste', price: 500, comm: 200 },
+        { desc: 'Half Short', price: 450, comm: 200 },
+        { desc: 'Path Repair', price: 450, comm: 200 },
+        { desc: 'Outkey Button Repair', price: 350, comm: 150 },
+        { desc: 'Outkey Flex Replace', price: 850, comm: 250 },
+        { desc: 'Sub Board Replacement', price: 2500, comm: 500 },
+        { desc: 'Back Panel Repaste', price: 300, comm: 100 },
+        { desc: 'Service/Cleaning', price: 450, comm: 200 },
+        { desc: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { desc: 'Sim Tray Replacement', price: 950, comm: 200 },
+        { desc: 'Battery hi-charge', price: 350, comm: 150 }
+      ]
+    };
+
+    // --- STORAGE ---
+    const DEFAULT_CONDITIONS = [
+      'Charging Pin Damage',
+      'Glass Crack',
+      'Back Panel Cracked',
+      'Good Outer Condition',
+      'Handsfree Port Damaged'
+    ];
+    const DEFAULT_ACCESSORIES = [
+      'SIM Card',
+      'SIM Tray',
+      'Memory Card',
+      'Back Cover',
+      'Charger',
+      'Cable',
+      'Earphones'
+    ];
+
+    let jobs = JSON.parse(localStorage.getItem('shan_pos_jobs') || '[]');
+    let serviceCatalog = JSON.parse(localStorage.getItem('shan_pos_catalog') || 'null') || DEFAULT_SERVICE_CATALOG;
+    let conditionOptions = JSON.parse(localStorage.getItem('shan_pos_conditions') || 'null') || DEFAULT_CONDITIONS;
+    let accessoryOptions = JSON.parse(localStorage.getItem('shan_pos_accessories') || 'null') || DEFAULT_ACCESSORIES;
+    let activeEditorSection = null;
+
+    function persistData() {
+      localStorage.setItem('shan_pos_jobs', JSON.stringify(jobs));
+      localStorage.setItem('shan_pos_catalog', JSON.stringify(serviceCatalog));
+      localStorage.setItem('shan_pos_conditions', JSON.stringify(conditionOptions));
+      localStorage.setItem('shan_pos_accessories', JSON.stringify(accessoryOptions));
+    }
+
+    // --- DYNAMIC CHECKLIST RENDERERS ---
+    function renderConditionOptions(selectedList = null) {
+      const container = document.getElementById('condition-options-container');
+      const currentChecked = selectedList !== null
+        ? selectedList
+        : Array.from(container.querySelectorAll('input[name="condition"]:checked')).map(cb => cb.value);
+      container.innerHTML = conditionOptions.map(opt => {
+        const checked = currentChecked.includes(opt) ? 'checked' : '';
+        const safe = opt.replace(/"/g, '&quot;');
+        return `<label class="flex items-center gap-2.5 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer"><input type="checkbox" name="condition" value="${safe}" ${checked} class="w-4 h-4 accent-blue-600" /> <span>${opt}</span></label>`;
+      }).join('');
+    }
+
+    function renderAccessoryOptions(selectedList = null) {
+      const container = document.getElementById('accessory-options-container');
+      const currentChecked = selectedList !== null
+        ? selectedList
+        : Array.from(container.querySelectorAll('input[name="accessory"]:checked')).map(cb => cb.value);
+      const hasAnyOther = currentChecked.some(v => v !== 'Not Received' && accessoryOptions.includes(v));
+      const notRecChecked = !hasAnyOther || currentChecked.includes('Not Received');
+
+      const itemsHtml = accessoryOptions.map(opt => {
+        const checked = currentChecked.includes(opt) ? 'checked' : '';
+        const safe = opt.replace(/"/g, '&quot;');
+        return `<label class="flex items-center gap-2.5 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer"><input type="checkbox" name="accessory" value="${safe}" onchange="handleAccessoryChange(this)" ${checked} class="w-4 h-4 accent-blue-600" /> <span>${opt}</span></label>`;
+      }).join('');
+
+      const notRecHtml = `<label class="flex items-center gap-2.5 bg-white px-3 py-2 rounded-xl border border-amber-300 bg-amber-50/40 cursor-pointer font-semibold text-amber-900"><input type="checkbox" name="accessory" value="Not Received" onchange="handleAccessoryChange(this)" ${notRecChecked ? 'checked' : ''} class="w-4 h-4 accent-amber-600" /> Not Received</label>`;
+      container.innerHTML = itemsHtml + notRecHtml;
+    }
+
+    // --- SECTION OPTIONS EDITOR MODAL ---
+    function openSectionEditor(section) {
+      activeEditorSection = section;
+      const list = document.getElementById('section-editor-list');
+      const title = document.getElementById('section-editor-title');
+      const sub = document.getElementById('section-editor-sub');
+      list.innerHTML = '';
+
+      if (section === 'conditions') {
+        title.textContent = 'Device Condition — Add New / Edit';
+        sub.textContent = 'Rename existing options or add new condition checkboxes';
+        conditionOptions.forEach(opt => appendSectionEditorRow(opt));
+      } else if (section === 'accessories') {
+        title.textContent = 'Accessories Received — Add New / Edit';
+        sub.textContent = 'Rename existing options or add new accessories ("Not Received" stays auto)';
+        accessoryOptions.forEach(opt => appendSectionEditorRow(opt));
+      } else if (section === 'services') {
+        const cat = document.getElementById('service-category-select').value;
+        title.textContent = `Planned Services (${cat})`;
+        sub.textContent = 'Rename services, adjust prices, or add new services';
+        (serviceCatalog[cat] || []).forEach(item => appendSectionEditorRow(item.desc, item.price, item.comm || 0));
+      }
+
+      document.getElementById('section-editor-modal').classList.remove('hidden');
+    }
+
+    function appendSectionEditorRow(label = '', price = 0, comm = 0) {
+      const list = document.getElementById('section-editor-list');
+      const row = document.createElement('div');
+      row.className = 'sec-edit-row flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200';
+      const safeLabel = String(label).replace(/"/g, '&quot;');
+
+      if (activeEditorSection === 'services') {
+        row.innerHTML = `
+          <input type="text" value="${safeLabel}" placeholder="Service / Part name"
+            class="sec-label flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold outline-none focus:border-blue-500" />
+          <input type="number" min="0" value="${price}" placeholder="Price"
+            class="sec-price w-20 px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-right outline-none focus:border-blue-500" />
+          <input type="hidden" class="sec-comm" value="${comm}" />
+          <button type="button" onclick="this.parentElement.remove()"
+            class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 shrink-0">&times;</button>
+        `;
+      } else {
+        row.innerHTML = `
+          <input type="text" value="${safeLabel}" placeholder="Option name..."
+            class="sec-label flex-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold outline-none focus:border-blue-500" />
+          <button type="button" onclick="this.parentElement.remove()"
+            class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 shrink-0">&times;</button>
+        `;
+      }
+      list.appendChild(row);
+    }
+
+    function addSectionEditorRow() {
+      appendSectionEditorRow('', 0, 0);
+      const list = document.getElementById('section-editor-list');
+      list.scrollTop = list.scrollHeight;
+      const lastInput = list.querySelector('.sec-edit-row:last-child .sec-label');
+      if (lastInput) lastInput.focus();
+    }
+
+    function closeSectionEditor() {
+      document.getElementById('section-editor-modal').classList.add('hidden');
+      activeEditorSection = null;
+    }
+
+    function saveSectionEditor() {
+      const rows = Array.from(document.querySelectorAll('#section-editor-list .sec-edit-row'));
+      if (activeEditorSection === 'conditions') {
+        const updated = rows.map(r => r.querySelector('.sec-label').value.trim()).filter(Boolean);
+        conditionOptions = updated;
+        persistData();
+        renderConditionOptions();
+        showStatusBanner('Device Condition options saved!');
+      } else if (activeEditorSection === 'accessories') {
+        const updated = rows
+          .map(r => r.querySelector('.sec-label').value.trim())
+          .filter(v => v && v.toLowerCase() !== 'not received');
+        accessoryOptions = updated;
+        persistData();
+        renderAccessoryOptions();
+        showStatusBanner('Accessories Received options saved!');
+      } else if (activeEditorSection === 'services') {
+        const cat = document.getElementById('service-category-select').value;
+        const updated = rows.map(r => ({
+          desc: r.querySelector('.sec-label').value.trim(),
+          price: Math.max(0, Number(r.querySelector('.sec-price').value || 0)),
+          comm: Number(r.querySelector('.sec-comm').value || 0)
+        })).filter(item => item.desc);
+        serviceCatalog[cat] = updated;
+        persistData();
+        renderServiceChips();
+        showStatusBanner(`Planned Services saved for ${cat}!`);
+      }
+      closeSectionEditor();
+    }
+
+    function showStatusBanner(msg, type = 'success') {
+      const wrap = document.getElementById('status-banner');
+      const inner = document.getElementById('status-banner-inner');
+      inner.textContent = msg;
+      inner.className = 'rounded-xl px-4 py-2.5 text-sm font-semibold shadow-sm border ' +
+        (type === 'error'
+          ? 'bg-rose-50 border-rose-200 text-rose-800'
+          : type === 'info'
+          ? 'bg-blue-50 border-blue-200 text-blue-800'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-800');
+      wrap.classList.remove('hidden');
+      setTimeout(() => wrap.classList.add('hidden'), 3500);
+    }
+
+    // --- TAB NAVIGATION (WITH AUTO-LOCK ON EDIT) ---
+    function switchMainTab(tab) {
+      if (tab === 'edit' && !editTabUnlocked) {
+        document.getElementById('edit-password-input').value = '';
+        document.getElementById('edit-password-error').classList.add('hidden');
+        document.getElementById('edit-password-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('edit-password-input').focus(), 50);
+        return;
+      }
+
+      if (tab !== 'edit') {
+        editTabUnlocked = false;
+      }
+
+      ['jobs', 'earnings', 'pay', 'edit'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (t === tab) {
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white whitespace-nowrap transition' + (t === 'edit' ? ' flex items-center gap-1' : '');
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 whitespace-nowrap transition hover:bg-slate-700 ' +
+            (t === 'edit' ? 'text-amber-300 flex items-center gap-1' : 'text-slate-300');
+        }
+      });
+
+      document.getElementById('tab-btn-edit').innerHTML = (tab === 'edit' && editTabUnlocked) ? '🔓 EDIT' : '🔒 EDIT';
+
+      if (tab === 'jobs') renderJobs();
+      if (tab === 'earnings') renderEarnings();
+      if (tab === 'pay') renderPaySummary();
+      if (tab === 'edit') renderEditCatalog();
+    }
+
+    function closeEditPasswordModal() {
+      document.getElementById('edit-password-modal').classList.add('hidden');
+    }
+
+    function submitEditPassword(e) {
+      e.preventDefault();
+      const val = document.getElementById('edit-password-input').value.trim();
+      if (val === EDIT_PASSWORD) {
+        editTabUnlocked = true;
+        closeEditPasswordModal();
+        switchMainTab('edit');
+      } else {
+        document.getElementById('edit-password-error').classList.remove('hidden');
+      }
+    }
+
+    // --- PHONE NUMBER VALIDATION ---
+    function sanitizePhoneInput(input, labelId) {
+      input.value = input.value.replace(/\D/g, '').slice(0, 10);
+      const label = document.getElementById(labelId);
+      if (label) {
+        label.textContent = `${input.value.length} / 10 digits`;
+        label.className = 'text-xs font-bold ' + (input.value.length === 10 ? 'text-emerald-600' : 'text-slate-400');
+      }
+    }
+
+    function addExtraPhoneField(val = '') {
+      const container = document.getElementById('extra-phones-container');
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.innerHTML = `
+        <input type="tel" maxlength="10" inputmode="numeric" value="${val}" placeholder="Other 10-digit number"
+          oninput="this.value = this.value.replace(/\\D/g, '').slice(0, 10)"
+          class="extra-phone-input flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-sm font-semibold outline-none focus:border-blue-500" />
+        <button type="button" onclick="this.parentElement.remove()"
+          class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200">Remove</button>
+      `;
+      container.appendChild(row);
+    }
+
+    // --- COLOUR DROPDOWN ---
+    function renderColourOptions() {
+      const sel = document.getElementById('device-colour');
+      sel.innerHTML = PHONE_COLOURS.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      sel.value = 'Not Specified';
+    }
+
+    function selectColour(name) {
+      const sel = document.getElementById('device-colour');
+      const found = PHONE_COLOURS.find(c => c.name.toLowerCase() === String(name).toLowerCase());
+      sel.value = found ? found.name : 'Not Specified';
+    }
+
+    // --- MODEL CATALOG AUTOCOMPLETE ---
+    function onModelSearchInput(query) {
+      const box = document.getElementById('model-suggestions');
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        box.classList.add('hidden');
+        document.getElementById('selected-model-card').classList.add('hidden');
+        return;
+      }
+      const matches = PHONE_CATALOG.filter(m =>
+        m.name.toLowerCase().includes(q) || (m.modelNo && m.modelNo.toLowerCase().includes(q))
+      ).slice(0, 12);
+
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = matches.map(m => `
+        <button type="button" onclick='pickCatalogModel(${JSON.stringify(m).replace(/'/g, "&#39;")})'
+          class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 border-b border-slate-100 last:border-0">
+          <p class="text-sm font-bold text-slate-900">${m.name} <span class="text-xs font-normal text-slate-400">(${m.year})</span></p>
+          <p class="text-xs text-slate-500">${m.modelNo ? 'Model: ' + m.modelNo + ' • ' : ''}${m.category} • ${m.color}</p>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function pickCatalogModel(m) {
+      document.getElementById('device-model').value = m.name;
+      document.getElementById('model-suggestions').classList.add('hidden');
+      document.getElementById('model-card-title').textContent = `${m.name} (${m.year})`;
+      document.getElementById('model-card-meta').textContent = `${m.modelNo ? 'Model No: ' + m.modelNo + ' • ' : ''}Colour: ${m.color}`;
+      document.getElementById('selected-model-card').classList.remove('hidden');
+      selectColour(m.color);
+      syncCategoryChange(m.category);
+    }
+
+    function syncCategoryChange(cat) {
+      document.getElementById('inline-category-select').value = cat;
+      document.getElementById('service-category-select').value = cat;
+      renderServiceChips();
+    }
+
+    // --- SERVICE CHECKBOXES (NO INNER SCROLL) ---
+    function renderServiceChips() {
+      const cat = document.getElementById('service-category-select').value;
+      const items = serviceCatalog[cat] || [];
+      const container = document.getElementById('service-chips-container');
+
+      container.innerHTML = items.map(item => {
+        const checked = formSelectedServices.some(s => s.desc === item.desc && s.price === item.price);
+        return `
+          <label class="flex items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border ${checked ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200'} cursor-pointer transition">
+            <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <input type="checkbox" ${checked ? 'checked' : ''}
+                onchange='toggleServiceItem(${JSON.stringify(item).replace(/'/g, "&#39;")})'
+                class="w-4 h-4 accent-blue-600 rounded" />
+              <span>${item.desc}</span>
+            </span>
+            <span class="text-sm font-extrabold text-blue-700 shrink-0">${item.price}/-</span>
+          </label>
+        `;
+      }).join('');
+      renderSelectedServicesList();
+    }
+
+    function toggleServiceItem(item) {
+      const idx = formSelectedServices.findIndex(s => s.desc === item.desc && s.price === item.price);
+      if (idx >= 0) {
+        formSelectedServices.splice(idx, 1);
+      } else {
+        formSelectedServices.push({ desc: item.desc, price: Number(item.price), comm: Number(item.comm || 0) });
+      }
+      renderServiceChips();
+    }
+
+    function addCustomServiceItem() {
+      const desc = document.getElementById('custom-service-desc').value.trim();
+      const price = Number(document.getElementById('custom-service-price').value || 0);
+      if (!desc || price < 0) {
+        showStatusBanner('Enter a valid service description and price.', 'error');
+        return;
+      }
+      formSelectedServices.push({ desc, price, comm: 0 });
+      document.getElementById('custom-service-desc').value = '';
+      document.getElementById('custom-service-price').value = '';
+      renderServiceChips();
+    }
+
+    function calculateButtonPhoneDiscount(cat, count) {
+      if (cat !== 'Button Phone' || count < 2) return 0;
+      return (count - 1) * 100;
+    }
+
+    function renderSelectedServicesList() {
+      const list = document.getElementById('selected-services-list');
+      const cat = document.getElementById('service-category-select').value;
+      const subtotal = formSelectedServices.reduce((sum, s) => sum + Number(s.price), 0);
+      const discount = calculateButtonPhoneDiscount(cat, formSelectedServices.length);
+      const total = Math.max(0, subtotal - discount);
+
+      const discBox = document.getElementById('auto-discount-box');
+      if (cat === 'Button Phone') {
+        discBox.classList.remove('hidden');
+        document.getElementById('auto-discount-amount').textContent = discount > 0 ? `- Rs. ${discount.toLocaleString()}` : '- Rs. 0';
+        document.getElementById('auto-discount-desc').textContent = formSelectedServices.length >= 2
+          ? `${formSelectedServices.length} repairs selected — auto discount applied!`
+          : '2 repairs: -Rs. 100 • 3: -Rs. 200 • 4: -Rs. 300 • 5: -Rs. 400';
+      } else {
+        discBox.classList.add('hidden');
+      }
+
+      document.getElementById('form-subtotal-row').classList.toggle('hidden', discount <= 0);
+      document.getElementById('form-discount-row').classList.toggle('hidden', discount <= 0);
+      document.getElementById('form-subtotal').textContent = `Rs. ${subtotal.toLocaleString()}`;
+      document.getElementById('form-discount').textContent = `- Rs. ${discount.toLocaleString()}`;
+      document.getElementById('form-estimated-total').textContent = `Rs. ${total.toLocaleString()}`;
+
+      if (formSelectedServices.length === 0) {
+        list.innerHTML = `<p class="text-xs italic text-slate-400">No services or parts selected yet.</p>`;
+        return;
+      }
+      list.innerHTML = formSelectedServices.map((s, i) => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          <span class="font-semibold text-slate-800">${s.desc}</span>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-700">Rs. ${Number(s.price).toLocaleString()}</span>
+            <button type="button" onclick="removeSelectedService(${i})" class="text-rose-500 font-bold hover:text-rose-700">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeSelectedService(idx) {
+      formSelectedServices.splice(idx, 1);
+      renderServiceChips();
+    }
+
+    // --- JOB MODAL ---
+    function handleAccessoryChange(changedEl) {
+      const notRec = document.querySelector('input[name="accessory"][value="Not Received"]');
+      const others = Array.from(document.querySelectorAll('input[name="accessory"]:not([value="Not Received"])'));
+      if (!notRec) return;
+
+      if (changedEl.value === 'Not Received') {
+        if (changedEl.checked) {
+          others.forEach(cb => cb.checked = false);
+        } else if (!others.some(cb => cb.checked)) {
+          changedEl.checked = true;
+        }
+      } else {
+        const anyOtherChecked = others.some(cb => cb.checked);
+        notRec.checked = !anyOtherChecked;
+      }
+    }
+
+    function openNewJobModal() {
+      document.getElementById('editing-job-id').value = '';
+      document.getElementById('job-modal-title').textContent = 'New Repair Job';
+      document.getElementById('job-form').reset();
+      renderConditionOptions([]);
+      renderAccessoryOptions(['Not Received']);
+      document.getElementById('extra-phones-container').innerHTML = '';
+      document.getElementById('phone-count-label').textContent = '0 / 10 digits';
+      document.getElementById('phone-count-label').className = 'text-xs font-bold text-slate-400';
+      document.getElementById('selected-model-card').classList.add('hidden');
+      document.getElementById('model-suggestions').classList.add('hidden');
+      selectColour('Not Specified');
+      formSelectedServices = [];
+      syncCategoryChange('Button Phone');
+      document.getElementById('cust-advance').value = '0';
+      const jobModal = document.getElementById('job-modal');
+      jobModal.classList.remove('hidden');
+      jobModal.scrollTop = 0;
+    }
+
+    function closeJobModal() {
+      document.getElementById('job-modal').classList.add('hidden');
+    }
+
+    function saveJob(e) {
+      e.preventDefault();
+      const phone = document.getElementById('cust-phone').value.trim();
+      if (phone.length !== 10) {
+        showStatusBanner('Phone number must be exactly 10 digits.', 'error');
+        return;
+      }
+
+      const extraPhones = Array.from(document.querySelectorAll('.extra-phone-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+      if (extraPhones.some(p => p.length !== 10)) {
+        showStatusBanner('Every additional phone number must be 10 digits.', 'error');
+        return;
+      }
+
+      const accessories = Array.from(document.querySelectorAll('input[name="accessory"]:checked')).map(el => el.value);
+      if (accessories.length === 0) {
+        showStatusBanner('Please select at least one Accessories Received option.', 'error');
+        return;
+      }
+
+      if (formSelectedServices.length === 0) {
+        showStatusBanner('Please select at least one Planned Service / Part.', 'error');
+        return;
+      }
+
+      const conditions = Array.from(document.querySelectorAll('input[name="condition"]:checked')).map(el => el.value);
+      const selectedCat = document.getElementById('service-category-select').value;
+      const subtotal = formSelectedServices.reduce((sum, s) => sum + Number(s.price), 0);
+      const autoDiscount = calculateButtonPhoneDiscount(selectedCat, formSelectedServices.length);
+      const total = Math.max(0, subtotal - autoDiscount);
+      const advance = Math.max(0, Number(document.getElementById('cust-advance').value || 0));
+      const editingId = document.getElementById('editing-job-id').value;
+
+      const jobData = {
+        customerName: document.getElementById('cust-name').value.trim(),
+        address: document.getElementById('cust-address').value.trim(),
+        phone,
+        extraPhones,
+        model: document.getElementById('device-model').value.trim(),
+        category: selectedCat,
+        colour: document.getElementById('device-colour').value || 'Not Specified',
+        imei: document.getElementById('device-imei').value.trim(),
+        lockType: document.getElementById('lock-type').value,
+        lockValue: document.getElementById('lock-value').value.trim(),
+        conditions,
+        conditionNotes: document.getElementById('condition-notes').value.trim(),
+        accessories,
+        services: [...formSelectedServices],
+        subtotal,
+        autoDiscount,
+        total,
+        advance
+      };
+
+      let savedJob;
+      if (editingId) {
+        const idx = jobs.findIndex(j => j.id === editingId);
+        if (idx >= 0) {
+          jobs[idx] = { ...jobs[idx], ...jobData };
+          savedJob = jobs[idx];
+        }
+      } else {
+        const nextNum = jobs.length + 101;
+        savedJob = {
+          id: 'JOB-' + String(nextNum).padStart(4, '0'),
+          createdAt: new Date().toLocaleString(),
+          status: 'OPEN',
+          paidFinal: 0,
+          ...jobData
+        };
+        jobs.unshift(savedJob);
+      }
+
+      persistData();
+      closeJobModal();
+      renderJobs();
+      showStatusBanner(`Saved ${savedJob.id} successfully!`);
+      openBillModal(savedJob.id);
+    }
+
+    // --- RENDER JOBS ---
+    function renderJobs() {
+      const totalJobsCount = jobs.length;
+      const totalBilledAmt = jobs.reduce((s, j) => s + j.total, 0);
+      const totalCollectedAmt = jobs.reduce((s, j) => s + (j.status === 'CLOSED' ? j.total : (j.advance || 0)), 0);
+      const totalPendingAmt = Math.max(0, totalBilledAmt - totalCollectedAmt);
+
+      document.getElementById('jobs-stat-total-jobs').textContent = totalJobsCount;
+      document.getElementById('jobs-stat-total-billed').textContent = `Rs. ${totalBilledAmt.toLocaleString()}`;
+      document.getElementById('jobs-stat-total-collected').textContent = `Rs. ${totalCollectedAmt.toLocaleString()}`;
+      document.getElementById('jobs-stat-total-pending').textContent = `Rs. ${totalPendingAmt.toLocaleString()}`;
+
+      const q = (document.getElementById('job-search').value || '').toLowerCase();
+      const statusFilter = document.getElementById('job-filter-status').value;
+      const list = document.getElementById('jobs-list');
+
+      const filtered = jobs.filter(j => {
+        if (statusFilter !== 'ALL' && j.status !== statusFilter) return false;
+        const hay = `${j.id} ${j.customerName} ${j.address || ''} ${j.phone} ${j.model}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200 text-sm font-semibold">No repair jobs found. Click "+ New Repair Job" to create one.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(j => {
+        const due = Math.max(0, j.total - (j.advance || 0));
+        return `
+          <div onclick="openBillModal('${j.id}')" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:border-blue-400 cursor-pointer transition space-y-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-xs font-extrabold text-blue-700">${j.id}</span>
+                <h3 class="text-base font-extrabold text-slate-900">${j.customerName}</h3>
+                <p class="text-xs text-slate-500">${j.phone} • ${j.model}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${j.status === 'CLOSED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${j.status}</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span class="text-slate-500">Total: <strong class="text-slate-900">Rs. ${j.total.toLocaleString()}</strong></span>
+              <span class="font-bold ${due > 0 && j.status === 'OPEN' ? 'text-rose-600' : 'text-emerald-600'}">
+                ${j.status === 'CLOSED' ? 'PAID' : 'Due: Rs. ' + due.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- BILL DETAIL MODAL ---
+    function openBillModal(jobId) {
+      const job = jobs.find(j => j.id === jobId);
+      if (!job) return;
+      activeJobId = jobId;
+
+      document.getElementById('bill-modal-title').textContent = `${job.id} — Repair Bill`;
+      document.getElementById('bill-modal-sub').textContent = `${job.createdAt} • Status: ${job.status}`;
+      document.getElementById('btn-add-advance').classList.toggle('hidden', job.status === 'CLOSED');
+      document.getElementById('btn-close-finalize').classList.toggle('hidden', job.status === 'CLOSED');
+
+      const due = Math.max(0, job.total - (job.advance || 0));
+      const allPhones = [job.phone, ...(job.extraPhones || [])].join(', ');
+      const condText = [...(job.conditions || []), job.conditionNotes].filter(Boolean).join(', ') || '—';
+
+      document.getElementById('print-area').innerHTML = `
+        <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+          <div>
+            <h4 class="text-base font-extrabold text-slate-900">Shan Mobile Repair POS</h4>
+            <p class="text-xs text-slate-500">Advanced Repair Shop Management System</p>
+            <p class="text-xs font-bold text-blue-800 mt-1">Job #: ${job.id} • ${job.status}</p>
+          </div>
+          <div class="text-right text-xs">
+            <p class="font-bold text-slate-900">${job.customerName}</p>
+            ${job.address ? `<p class="text-slate-500">${job.address}</p>` : ''}
+            <p class="text-slate-600">${allPhones}</p>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1">
+          <p><strong>Device:</strong> ${job.model}</p>
+          <p><strong>Colour:</strong> ${job.colour || 'Not Specified'}</p>
+          <p><strong>IMEI / Serial:</strong> ${job.imei || '—'}</p>
+          <p><strong>Lock:</strong> ${job.lockType}${job.lockValue ? ' (' + job.lockValue + ')' : ''}</p>
+          <p><strong>Condition:</strong> ${condText}</p>
+          <p><strong>Accessories:</strong> ${(job.accessories || []).join(', ')}</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-extrabold uppercase text-slate-500 mb-1.5">Services &amp; Parts</p>
+          <div class="divide-y divide-slate-100 text-xs">
+            ${job.services.map(s => `
+              <div class="flex justify-between py-1.5">
+                <span class="font-medium text-slate-800">${s.desc}</span>
+                <span class="font-bold">Rs. ${Number(s.price).toLocaleString()}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="bg-slate-900 text-white rounded-xl p-3.5 text-xs space-y-1">
+          ${job.autoDiscount > 0 ? `
+            <div class="flex justify-between text-slate-300"><span>Subtotal</span><strong>Rs. ${(job.subtotal || (job.total + job.autoDiscount)).toLocaleString()}</strong></div>
+            <div class="flex justify-between text-amber-300"><span>Auto Discount (${job.services.length} repairs)</span><strong>- Rs. ${job.autoDiscount.toLocaleString()}</strong></div>
+          ` : ''}
+          <div class="flex justify-between"><span>Total Amount</span><strong>Rs. ${job.total.toLocaleString()}</strong></div>
+          <div class="flex justify-between text-emerald-300"><span>Advance Paid</span><strong>Rs. ${(job.advance || 0).toLocaleString()}</strong></div>
+          <div class="flex justify-between text-sm text-amber-300 pt-1 border-t border-slate-700 font-extrabold">
+            <span>${job.status === 'CLOSED' ? 'FINAL PAID' : 'Balance Due'}</span>
+            <span>Rs. ${(job.status === 'CLOSED' ? job.total : due).toLocaleString()}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('bill-modal').classList.remove('hidden');
+    }
+
+    function closeBillModal() {
+      document.getElementById('bill-modal').classList.add('hidden');
+    }
+
+    function editCurrentBill() {
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) return;
+      closeBillModal();
+      openNewJobModal();
+
+      document.getElementById('editing-job-id').value = job.id;
+      document.getElementById('job-modal-title').textContent = `Edit ${job.id}`;
+      document.getElementById('cust-name').value = job.customerName;
+      document.getElementById('cust-address').value = job.address || '';
+      document.getElementById('cust-phone').value = job.phone;
+      sanitizePhoneInput(document.getElementById('cust-phone'), 'phone-count-label');
+      (job.extraPhones || []).forEach(p => addExtraPhoneField(p));
+      document.getElementById('device-model').value = job.model;
+      document.getElementById('device-imei').value = job.imei || '';
+      document.getElementById('lock-type').value = job.lockType || 'None';
+      document.getElementById('lock-value').value = job.lockValue || '';
+      document.getElementById('condition-notes').value = job.conditionNotes || '';
+      document.getElementById('cust-advance').value = job.advance || 0;
+      selectColour(job.colour || 'Not Specified');
+
+      renderConditionOptions(job.conditions || []);
+      renderAccessoryOptions(job.accessories || ['Not Received']);
+
+      formSelectedServices = (job.services || []).map(s => ({ ...s }));
+      syncCategoryChange(job.category || 'Button Phone');
+    }
+
+    function deleteCurrentBill() {
+      if (!activeJobId) return;
+      document.getElementById('delete-modal-job-label').textContent = `Enter the admin password to permanently delete ${activeJobId}.`;
+      document.getElementById('delete-password-input').value = '';
+      document.getElementById('delete-password-error').classList.add('hidden');
+      document.getElementById('delete-password-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('delete-password-input').focus(), 50);
+    }
+
+    function closeDeletePasswordModal() {
+      document.getElementById('delete-password-modal').classList.add('hidden');
+    }
+
+    function submitDeletePassword(e) {
+      e.preventDefault();
+      const val = document.getElementById('delete-password-input').value.trim();
+      if (val !== EDIT_PASSWORD) {
+        document.getElementById('delete-password-error').classList.remove('hidden');
+        return;
+      }
+      const deletedId = activeJobId;
+      jobs = jobs.filter(j => j.id !== deletedId);
+      persistData();
+      closeDeletePasswordModal();
+      closeBillModal();
+      renderJobs();
+      showStatusBanner(`Deleted ${deletedId}.`, 'info');
+    }
+
+    // --- ADD ADVANCE ---
+    function openAddAdvanceModal() {
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) return;
+      document.getElementById('advance-modal-info').textContent =
+        `Current Advance: Rs. ${(job.advance || 0).toLocaleString()} | Balance Due: Rs. ${Math.max(0, job.total - (job.advance || 0)).toLocaleString()}`;
+      document.getElementById('extra-advance-amount').value = '';
+      document.getElementById('advance-modal').classList.remove('hidden');
+    }
+
+    function closeAdvanceModal() {
+      document.getElementById('advance-modal').classList.add('hidden');
+    }
+
+    function submitAddAdvance(e) {
+      e.preventDefault();
+      const job = jobs.find(j => j.id === activeJobId);
+      const amt = Number(document.getElementById('extra-advance-amount').value || 0);
+      if (!job || amt <= 0) return;
+      job.advance = (job.advance || 0) + amt;
+      persistData();
+      closeAdvanceModal();
+      openBillModal(job.id);
+      renderJobs();
+      showStatusBanner(`Added Rs. ${amt.toLocaleString()} advance to ${job.id}.`);
+    }
+
+    // --- CLOSE & FINALIZE ---
+    function openCloseFinalizeModal() {
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) return;
+      const due = Math.max(0, job.total - (job.advance || 0));
+      document.getElementById('fin-total').textContent = `Rs. ${job.total.toLocaleString()}`;
+      document.getElementById('fin-advance').textContent = `Rs. ${(job.advance || 0).toLocaleString()}`;
+      document.getElementById('fin-due').textContent = `Rs. ${due.toLocaleString()}`;
+      document.getElementById('fin-cash-given').value = due;
+      updateFinalizeBalance();
+      document.getElementById('finalize-modal').classList.remove('hidden');
+    }
+
+    function closeFinalizeModal() {
+      document.getElementById('finalize-modal').classList.add('hidden');
+    }
+
+    function updateFinalizeBalance() {
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) return;
+      const due = Math.max(0, job.total - (job.advance || 0));
+      const given = Number(document.getElementById('fin-cash-given').value || 0);
+      const diff = given - due;
+      document.getElementById('fin-change').textContent = diff >= 0 ? `Change: Rs. ${diff.toLocaleString()}` : `Short: Rs. ${Math.abs(diff).toLocaleString()}`;
+    }
+
+    function submitCloseAndFinalize(e) {
+      e.preventDefault();
+      const job = jobs.find(j => j.id === activeJobId);
+      if (!job) return;
+      job.status = 'CLOSED';
+      job.paidFinal = Number(document.getElementById('fin-cash-given').value || 0);
+      persistData();
+      closeFinalizeModal();
+      openBillModal(job.id);
+      renderJobs();
+      showStatusBanner(`${job.id} closed & finalized!`);
+      printBill('80mm');
+    }
+
+    // --- PRINT (WITH PREVIEW FALLBACK & AUTO-CLOSE DIALOG) ---
+    function printBill(format) {
+      const html = document.getElementById('print-area').innerHTML;
+      const wrap = document.getElementById('print-fallback-content');
+      wrap.innerHTML = `<div class="${format === '80mm' ? 'max-w-[300px] mx-auto' : 'w-full'}">${html}</div>`;
+      document.getElementById('print-fallback-modal').classList.remove('hidden');
+      try {
+        window.print();
+      } catch (err) {
+        // Fallback modal stays open for manual printing
+      }
+    }
+
+    function triggerWindowPrint() {
+      try { window.print(); } catch (err) {}
+    }
+
+    function closePrintFallbackAndBill() {
+      document.getElementById('print-fallback-modal').classList.add('hidden');
+      closeBillModal();
+    }
+
+    // --- EARNINGS & PAY ---
+    function renderEarnings() {
+      const totalJobs = jobs.length;
+      const totalBilled = jobs.reduce((s, j) => s + j.total, 0);
+      const totalCollected = jobs.reduce((s, j) => s + (j.status === 'CLOSED' ? j.total : (j.advance || 0)), 0);
+      const totalPending = Math.max(0, totalBilled - totalCollected);
+
+      document.getElementById('stat-total-jobs').textContent = totalJobs;
+      document.getElementById('stat-total-billed').textContent = `Rs. ${totalBilled.toLocaleString()}`;
+      document.getElementById('stat-total-collected').textContent = `Rs. ${totalCollected.toLocaleString()}`;
+      document.getElementById('stat-total-pending').textContent = `Rs. ${totalPending.toLocaleString()}`;
+
+      document.getElementById('earnings-table').innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <th class="py-2 pr-3">Job</th>
+              <th class="py-2 pr-3">Customer</th>
+              <th class="py-2 pr-3">Status</th>
+              <th class="py-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${jobs.map(j => `
+              <tr>
+                <td class="py-2 pr-3 font-bold text-blue-700">${j.id}</td>
+                <td class="py-2 pr-3">${j.customerName}</td>
+                <td class="py-2 pr-3">${j.status}</td>
+                <td class="py-2 text-right font-bold">Rs. ${j.total.toLocaleString()}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">No jobs yet.</td></tr>'}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderPaySummary() {
+      let totalComm = 0;
+      const rows = jobs.map(j => {
+        const jobComm = (j.services || []).reduce((s, srv) => s + Number(srv.comm || 0), 0);
+        totalComm += jobComm;
+        return `
+          <div class="flex items-center justify-between bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs">
+            <div><strong class="text-slate-900">${j.id}</strong> — ${j.model} (${j.status})</div>
+            <span class="font-extrabold text-indigo-700">Rs. ${jobComm.toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('pay-summary').innerHTML = `
+        <div class="bg-indigo-600 text-white rounded-xl p-4 flex items-center justify-between">
+          <span class="text-sm font-bold">Total Technician Commission</span>
+          <span class="text-xl font-extrabold">Rs. ${totalComm.toLocaleString()}</span>
+        </div>
+        <div class="space-y-2">${rows || '<p class="text-xs text-slate-400">No jobs yet.</p>'}</div>
+      `;
+    }
+
+    // --- EDIT TAB (PRICE & COMMISSION EDITOR) ---
+    function renderEditCatalog() {
+      const container = document.getElementById('edit-catalog-container');
+      container.innerHTML = Object.entries(serviceCatalog).map(([cat, items]) => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 font-extrabold text-sm text-slate-900">${cat}</div>
+          <div class="divide-y divide-slate-100">
+            ${items.map((item, idx) => `
+              <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-800">${item.desc}</span>
+                <div class="flex items-center gap-2">
+                  <label class="text-slate-500">Price:</label>
+                  <input type="number" min="0" value="${item.price}" data-cat="${cat}" data-idx="${idx}" data-field="price"
+                    class="edit-cat-input w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold" />
+                  <label class="text-slate-500">Comm:</label>
+                  <input type="number" min="0" value="${item.comm || 0}" data-cat="${cat}" data-idx="${idx}" data-field="comm"
+                    class="edit-cat-input w-20 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold text-indigo-700" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveServiceCatalog() {
+      document.querySelectorAll('.edit-cat-input').forEach(inp => {
+        const cat = inp.dataset.cat;
+        const idx = Number(inp.dataset.idx);
+        const field = inp.dataset.field;
+        if (serviceCatalog[cat] && serviceCatalog[cat][idx]) {
+          serviceCatalog[cat][idx][field] = Number(inp.value || 0);
+        }
+      });
+      persistData();
+      showStatusBanner('All prices & commissions saved!');
+    }
+
+    // --- BACKUP ---
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify({ jobs, serviceCatalog }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `shan_mobile_pos_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.jobs)) jobs = data.jobs;
+          if (data.serviceCatalog) serviceCatalog = data.serviceCatalog;
+          persistData();
+          renderJobs();
+          showStatusBanner('Backup restored successfully!');
+        } catch (err) {
+          showStatusBanner('Invalid backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- INIT ---
+    document.addEventListener('DOMContentLoaded', () => {
+      renderColourOptions();
+      renderConditionOptions([]);
+      renderAccessoryOptions(['Not Received']);
+      renderJobs();
+    });
+  </script>
+</body>
+</html>
