@@ -580,11 +580,12 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const CLOUD_CFG_KEY = 'shan_pos_cloud_config_v1';
+    const CLOUD_APP_NAME = 'shan-pos-cloud';
     let cloudApp = null;
     let cloudAuth = null;
     let cloudDb = null;
@@ -703,7 +704,9 @@
         return;
       }
       try {
-        cloudApp = initializeApp(cloudConfig.firebaseConfig, 'shan-pos-cloud');
+        // Reuse existing Firebase app instance if already initialized to avoid duplicate-app errors
+        const existingApp = getApps().find(a => a.name === CLOUD_APP_NAME);
+        cloudApp = existingApp ? getApp(CLOUD_APP_NAME) : initializeApp(cloudConfig.firebaseConfig, CLOUD_APP_NAME);
         cloudAuth = getAuth(cloudApp);
         cloudDb = getFirestore(cloudApp);
 
@@ -714,8 +717,14 @@
           }
         });
 
-        await signInAnonymously(cloudAuth);
+        if (!cloudAuth.currentUser) {
+          await signInAnonymously(cloudAuth);
+        } else {
+          cloudUser = cloudAuth.currentUser;
+          startCloudListener();
+        }
       } catch (err) {
+        console.error('Cloud init error:', err);
         updateCloudBadge('error', 'Invalid Config');
       }
     }
@@ -748,15 +757,23 @@
         window.showStatusBanner('Firebase Config must include apiKey and projectId.', 'error');
         return;
       }
+      if (cloudUnsubscribe) {
+        cloudUnsubscribe();
+        cloudUnsubscribe = null;
+      }
       localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ roomId, firebaseConfig: parsedCfg }));
       window.closeCloudConfigModal();
       window.showStatusBanner('Cloud config saved! Connecting & syncing...', 'info');
       await initCloudSync();
       const ref = getCloudDocRef();
       if (ref && cloudUser) {
-        const snap = await getDoc(ref);
-        if (!snap.exists()) {
-          await pushLocalStateToCloud();
+        try {
+          const snap = await getDoc(ref);
+          if (!snap.exists()) {
+            await pushLocalStateToCloud();
+          }
+        } catch (err) {
+          updateCloudBadge('error', 'Cloud Rules Error');
         }
       }
     };
