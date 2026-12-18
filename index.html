@@ -538,6 +538,262 @@
     </div>
   </div>
 
+  <!-- CLOUD SYNC CONFIG MODAL -->
+  <div id="cloud-config-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" style="z-index: 75;">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold">Cloud Sync Setup (Firebase)</h3>
+          <p class="text-[11px] text-slate-300">Connect once so Phone &amp; PC share jobs automatically</p>
+        </div>
+        <button type="button" onclick="closeCloudConfigModal()" class="text-slate-300 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <form onsubmit="saveCloudConfig(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Shop / Sync Room ID *</label>
+          <input id="cloud-room-id" type="text" required placeholder="e.g. shan-mobile-ratnapura"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-semibold outline-none focus:border-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Use the exact same Room ID on both your phone and PC.</p>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Firebase Config JSON *</label>
+          <textarea id="cloud-firebase-json" rows="6" required
+            placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-[11px] outline-none focus:border-blue-500"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="clearCloudConfig()"
+            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200">
+            Disconnect Cloud
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow">Save &amp; Sync Now</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CLOUD_CFG_KEY = 'shan_pos_cloud_config_v1';
+    let cloudApp = null;
+    let cloudAuth = null;
+    let cloudDb = null;
+    let cloudUser = null;
+    let cloudUnsubscribe = null;
+    let cloudConfig = null;
+    let isApplyingRemoteUpdate = false;
+
+    function loadSavedCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.roomId && parsed.firebaseConfig && parsed.firebaseConfig.projectId) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function updateCloudBadge(state, label) {
+      let badge = document.getElementById('cloud-sync-badge');
+      if (!badge) {
+        const headerRow = document.querySelector('header .flex.items-center.justify-between');
+        if (!headerRow) return;
+        badge = document.createElement('button');
+        badge.id = 'cloud-sync-badge';
+        badge.type = 'button';
+        badge.onclick = () => window.openCloudConfigModal();
+        badge.className = 'ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition whitespace-nowrap';
+        headerRow.appendChild(badge);
+      }
+      if (state === 'synced') {
+        badge.className = 'ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap';
+        badge.textContent = label || 'Cloud Synced';
+      } else if (state === 'syncing') {
+        badge.className = 'ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 whitespace-nowrap';
+        badge.textContent = label || 'Syncing...';
+      } else if (state === 'error') {
+        badge.className = 'ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap';
+        badge.textContent = label || 'Cloud Error';
+      } else {
+        badge.className = 'ml-2 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 whitespace-nowrap';
+        badge.textContent = label || 'Local Only (Setup Cloud)';
+      }
+    }
+
+    function getCloudDocRef() {
+      if (!cloudDb || !cloudConfig) return null;
+      const appId = cloudConfig.firebaseConfig.projectId;
+      return doc(cloudDb, 'artifacts', appId, 'public', 'data', 'shan_pos_rooms', cloudConfig.roomId);
+    }
+
+    async function pushLocalStateToCloud() {
+      if (isApplyingRemoteUpdate) return;
+      const ref = getCloudDocRef();
+      if (!ref || !cloudUser) return;
+      try {
+        updateCloudBadge('syncing', 'Syncing...');
+        await setDoc(ref, {
+          jobs: window.jobs || [],
+          serviceCatalog: window.serviceCatalog || {},
+          conditionOptions: window.conditionOptions || [],
+          accessoryOptions: window.accessoryOptions || [],
+          updatedAt: Date.now()
+        }, { merge: true });
+        updateCloudBadge('synced', 'Cloud Synced');
+      } catch (err) {
+        updateCloudBadge('error', 'Sync Failed');
+      }
+    }
+
+    function startCloudListener() {
+      if (cloudUnsubscribe) {
+        cloudUnsubscribe();
+        cloudUnsubscribe = null;
+      }
+      const ref = getCloudDocRef();
+      if (!ref || !cloudUser) return;
+
+      updateCloudBadge('syncing', 'Connecting...');
+      cloudUnsubscribe = onSnapshot(ref, async (snap) => {
+        if (!snap.exists()) {
+          await pushLocalStateToCloud();
+          return;
+        }
+        const data = snap.data() || {};
+        isApplyingRemoteUpdate = true;
+        try {
+          if (Array.isArray(data.jobs)) {
+            window.jobs = data.jobs;
+            localStorage.setItem('shan_pos_jobs', JSON.stringify(window.jobs));
+          }
+          if (data.serviceCatalog && typeof data.serviceCatalog === 'object') {
+            window.serviceCatalog = data.serviceCatalog;
+            localStorage.setItem('shan_pos_catalog', JSON.stringify(window.serviceCatalog));
+          }
+          if (Array.isArray(data.conditionOptions)) {
+            window.conditionOptions = data.conditionOptions;
+            localStorage.setItem('shan_pos_conditions', JSON.stringify(window.conditionOptions));
+          }
+          if (Array.isArray(data.accessoryOptions)) {
+            window.accessoryOptions = data.accessoryOptions;
+            localStorage.setItem('shan_pos_accessories', JSON.stringify(window.accessoryOptions));
+          }
+          if (typeof window.renderJobs === 'function') window.renderJobs();
+          if (typeof window.renderConditionOptions === 'function') window.renderConditionOptions();
+          if (typeof window.renderAccessoryOptions === 'function') window.renderAccessoryOptions();
+          if (typeof window.renderServiceChips === 'function' && !document.getElementById('job-modal').classList.contains('hidden')) {
+            window.renderServiceChips();
+          }
+          updateCloudBadge('synced', 'Cloud Synced');
+        } finally {
+          isApplyingRemoteUpdate = false;
+        }
+      }, () => {
+        updateCloudBadge('error', 'Cloud Rules Error');
+      });
+    }
+
+    async function initCloudSync() {
+      cloudConfig = loadSavedCloudConfig();
+      if (!cloudConfig) {
+        updateCloudBadge('local', 'Local Only (Setup Cloud)');
+        return;
+      }
+      try {
+        cloudApp = initializeApp(cloudConfig.firebaseConfig, 'shan-pos-cloud');
+        cloudAuth = getAuth(cloudApp);
+        cloudDb = getFirestore(cloudApp);
+
+        onAuthStateChanged(cloudAuth, (user) => {
+          cloudUser = user;
+          if (user) {
+            startCloudListener();
+          }
+        });
+
+        await signInAnonymously(cloudAuth);
+      } catch (err) {
+        updateCloudBadge('error', 'Invalid Config');
+      }
+    }
+
+    window.openCloudConfigModal = function () {
+      const saved = loadSavedCloudConfig();
+      document.getElementById('cloud-room-id').value = saved?.roomId || 'shan-mobile-pos';
+      document.getElementById('cloud-firebase-json').value = saved?.firebaseConfig
+        ? JSON.stringify(saved.firebaseConfig, null, 2)
+        : '';
+      document.getElementById('cloud-config-modal').classList.remove('hidden');
+    };
+
+    window.closeCloudConfigModal = function () {
+      document.getElementById('cloud-config-modal').classList.add('hidden');
+    };
+
+    window.saveCloudConfig = async function (e) {
+      e.preventDefault();
+      const roomId = document.getElementById('cloud-room-id').value.trim();
+      const rawJson = document.getElementById('cloud-firebase-json').value.trim();
+      let parsedCfg;
+      try {
+        parsedCfg = JSON.parse(rawJson);
+      } catch (err) {
+        window.showStatusBanner('Firebase Config JSON is invalid.', 'error');
+        return;
+      }
+      if (!parsedCfg.apiKey || !parsedCfg.projectId) {
+        window.showStatusBanner('Firebase Config must include apiKey and projectId.', 'error');
+        return;
+      }
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ roomId, firebaseConfig: parsedCfg }));
+      window.closeCloudConfigModal();
+      window.showStatusBanner('Cloud config saved! Connecting & syncing...', 'info');
+      await initCloudSync();
+      const ref = getCloudDocRef();
+      if (ref && cloudUser) {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await pushLocalStateToCloud();
+        }
+      }
+    };
+
+    window.clearCloudConfig = function () {
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      if (cloudUnsubscribe) {
+        cloudUnsubscribe();
+        cloudUnsubscribe = null;
+      }
+      cloudUser = null;
+      cloudDb = null;
+      cloudConfig = null;
+      updateCloudBadge('local', 'Local Only (Setup Cloud)');
+      window.closeCloudConfigModal();
+      window.showStatusBanner('Cloud sync disconnected. Using local storage.', 'info');
+    };
+
+    // Hook into existing persistData so every save/edit/delete/advance syncs automatically
+    const originalPersistData = window.persistData;
+    window.persistData = function () {
+      if (typeof originalPersistData === 'function') {
+        originalPersistData();
+      }
+      pushLocalStateToCloud();
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initCloudSync();
+    });
+  </script>
+
   <script>
     // --- CONFIGURATION & CATALOG ---
     const EDIT_PASSWORD = '5510399';
