@@ -5,24 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shan Mobile Repair POS</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', 'Noto Sans Sinhala', sans-serif; }
-    .pattern-dot.active { background-color: #2563eb; border-color: #1d4ed8; transform: scale(1.15); }
-    .pattern-stage { position: relative; touch-action: none; user-select: none; }
-    .pattern-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    #pattern-grid { position: relative; z-index: 2; }
+    body {
+      font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+    }
+    .pattern-dot.active {
+      background-color: #2563eb;
+      border-color: #1d4ed8;
+      transform: scale(1.15);
+    }
+    .pattern-stage {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+    }
+    .pattern-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #pattern-grid {
+      position: relative;
+      z-index: 2;
+    }
     @media print {
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; }
-      #print-area { position: fixed; left: 0; top: 0; width: 80mm; font-family: 'Noto Sans Sinhala', 'Inter', sans-serif; }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 80mm;
+        font-family: 'Noto Sans Sinhala', 'Inter', sans-serif;
+      }
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <!-- Top Header -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -32,13 +58,14 @@
           <p class="text-xs text-slate-300">Advanced Repair Shop Management System</p>
         </div>
       </div>
-      <div class="text-xs text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span id="cloud-status" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 font-bold">Syncing...</span>
+      <div class="text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
         <span><strong class="text-white">Address:</strong> Rathgaga Junction, Ratnapura</span>
         <span><strong class="text-white">Shop:</strong> 0714144886</span>
         <span><strong class="text-white">Tech:</strong> 0765770679</span>
       </div>
     </div>
+
+    <!-- Navigation Tabs -->
     <nav class="bg-slate-800 border-t border-slate-700">
       <div class="max-w-7xl mx-auto px-4 flex flex-wrap gap-2 py-2">
         <button data-tab="jobs" class="tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white">Repair Jobs</button>
@@ -49,9 +76,1712 @@
     </nav>
   </header>
 
+  <!-- Toast / Message Box -->
   <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
 
+  <!-- Main Content -->
   <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1">
+    <!-- TAB 1: REPAIR JOBS -->
     <section id="tab-jobs" class="tab-panel space-y-5">
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"><div class="text-xs font-bold text-slate-500 uppercase">Total Jobs</div><div id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Jobs</div>
+          <div id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-amber-600 uppercase">In Progress</div>
+          <div id="kpi-open" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-600 uppercase">Completed</div>
+          <div id="kpi-done" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-blue-600 uppercase">Total Revenue</div>
+          <div id="kpi-revenue" class="text-2xl font-extrabold text-blue-600 mt-1">Rs. 0</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-3 items-center justify-between">
+        <input id="job-search" type="text" placeholder="Search by Job ID, Customer, Phone, or Model..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select id="job-filter-status" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+          <option value="ALL">All Statuses</option>
+          <option value="Open">Open</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+            <tr>
+              <th class="py-3 px-4">Job ID</th>
+              <th class="py-3 px-4">Customer</th>
+              <th class="py-3 px-4">Device</th>
+              <th class="py-3 px-4">Total</th>
+              <th class="py-3 px-4">Advance</th>
+              <th class="py-3 px-4">Balance</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEW JOB -->
+    <section id="tab-new-job" class="tab-panel hidden space-y-6">
+      <form id="job-form" class="space-y-6">
+        <!-- 1. Customer Information -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center">1</span>
+            <h2 class="text-base font-extrabold text-slate-900">CUSTOMER INFORMATION <span class="text-rose-600 text-xs">(REQUIRED)</span></h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="relative">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Customer Name *</label>
+              <input id="cust-name" type="text" required autocomplete="off" placeholder="Enter customer name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <div id="cust-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-lg z-20 max-h-44 overflow-y-auto"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Primary Phone (10 digits) *</label>
+              <input id="cust-phone" type="tel" required maxlength="10" inputmode="numeric" placeholder="07XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p id="phone-error" class="hidden text-xs text-rose-600 font-semibold mt-1">Enter a valid 10-digit phone number.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Extra Phone (Optional)</label>
+              <input id="cust-phone-extra" type="tel" maxlength="10" inputmode="numeric" placeholder="07XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p id="phone-extra-error" class="hidden text-xs text-rose-600 font-semibold mt-1">Extra phone must be 10 digits.</p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Address *</label>
+            <input id="cust-address" type="text" required placeholder="Town / Village / Street" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <!-- 2. Device Details -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center">2</span>
+            <h2 class="text-base font-extrabold text-slate-900">DEVICE DETAILS <span class="text-rose-600 text-xs">(REQUIRED)</span></h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Device Category *</label>
+                <select id="device-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Color</label>
+                <select id="device-color" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="Not Specified" selected>Not Specified</option>
+                  <option value="Black">Black</option>
+                  <option value="White">White</option>
+                  <option value="Blue">Blue</option>
+                  <option value="Silver">Silver</option>
+                  <option value="Gold">Gold</option>
+                  <option value="Red">Red</option>
+                  <option value="Green">Green</option>
+                  <option value="Grey">Grey</option>
+                </select>
+              </div>
+
+              <div id="mobile-specific-section" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 relative">
+                <div class="relative">
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Phone Model</label>
+                  <input id="phone-model" type="text" autocomplete="off" placeholder="e.g. iPhone 13, Redmi 12, Nokia 105" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <div id="model-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-lg z-20 max-h-52 overflow-y-auto"></div>
+                </div>
+              </div>
+
+              <div id="appliance-brand-wrap" class="hidden sm:col-span-2 space-y-3">
+                <div id="other-electronics-item-wrap" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="text-xs font-bold text-slate-700">Other Item Name (Manual / Saved List)</label>
+                    <button type="button" data-manage-section="other-items" class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100">Add New / Edit</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select id="other-item-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                    <div class="flex gap-2">
+                      <input id="other-item-manual" type="text" placeholder="Type item name manually..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+                      <button type="button" id="btn-save-other-item" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shrink-0">Save</button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Brand / Model</label>
+                  <input id="appliance-brand" type="text" placeholder="e.g. Innovex, Singer, Panasonic" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Pattern Lock Preview Card -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2">
+              <div class="w-full py-4 px-3 rounded-xl bg-slate-200 text-slate-800 font-extrabold text-center text-sm" id="model-card-label">Phone Model</div>
+              <div id="detected-category-badge" class="text-xs font-bold text-blue-700">Auto-detected: Type C Android</div>
+
+              <div id="pattern-lock-wrap" class="hidden w-full flex flex-col items-center gap-2 pt-2 border-t border-slate-200">
+                <span class="text-xs font-bold text-slate-700">Pattern Lock (Drag or tap in order)</span>
+                <div id="pattern-stage" class="pattern-stage p-3 bg-white rounded-xl border border-slate-300">
+                  <svg id="pattern-lines" class="pattern-lines" viewBox="0 0 168 168"></svg>
+                  <div id="pattern-grid" class="grid grid-cols-3 gap-3"></div>
+                </div>
+                <div class="flex items-center gap-2 text-[11px]">
+                  <span id="pattern-sequence-text" class="text-slate-600 font-mono">None</span>
+                  <button type="button" id="btn-clear-pattern" class="text-red-600 font-bold hover:underline">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3A. Device Fault -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3 min-w-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center shrink-0">3A</span>
+              <h3 class="text-sm font-extrabold text-slate-900">DEVICE FAULT <span class="text-rose-600 text-xs">(REQUIRED)</span></h3>
+            </div>
+            <button type="button" data-manage-section="faults" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 shrink-0 whitespace-nowrap">Add New / Edit</button>
+          </div>
+          <div id="faults-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- 3B. Device Condition -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3 min-w-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center shrink-0">3B</span>
+              <h3 class="text-sm font-extrabold text-slate-900">DEVICE CONDITION <span class="text-rose-600 text-xs">(REQUIRED)</span></h3>
+            </div>
+            <button type="button" data-manage-section="conditions" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 shrink-0 whitespace-nowrap">Add New / Edit</button>
+          </div>
+          <div id="conditions-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- 4. Accessories Received -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center shrink-0">4</span>
+              <h3 class="text-sm font-extrabold text-slate-900">ACCESSORIES RECEIVED <span class="text-rose-600 text-xs">(REQUIRED)</span></h3>
+              <span id="accessories-type-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold shrink-0">Mobile Phones</span>
+            </div>
+            <button type="button" data-manage-section="accessories" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 shrink-0 whitespace-nowrap">Add New / Edit</button>
+          </div>
+          <div id="accessories-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <input id="custom-accessories" type="text" placeholder="Enter custom accessories / other parts..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+
+        <!-- 5. Planned Services -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="h-7 w-7 rounded-full bg-slate-900 text-white text-sm font-bold flex items-center justify-center shrink-0">5</span>
+              <h3 class="text-sm font-extrabold text-slate-900">PLANNED SERVICES <span class="text-rose-600 text-xs">(REQUIRED)</span></h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-600">Category:</span>
+              <select id="service-category" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-white font-semibold"></select>
+              <button type="button" data-manage-section="services" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 shrink-0 whitespace-nowrap">Add New / Edit</button>
+            </div>
+          </div>
+
+          <div id="services-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 space-y-2">
+            <div class="text-xs font-bold text-slate-700">Other / Manual Service Entry</div>
+            <div class="flex flex-wrap gap-2">
+              <input id="manual-service-name" type="text" placeholder="Service / part name..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+              <input id="manual-service-price" type="number" min="0" placeholder="Price (Rs.)" class="w-36 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
+              <button type="button" id="btn-add-manual-service" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">+ Add</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Advance Paid & Summary -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="w-full sm:w-64">
+              <label class="block text-xs font-bold text-slate-600 mb-1">6. ADVANCE PAID (Rs.) *</label>
+              <input id="advance-paid" type="number" min="0" value="0" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+            </div>
+            <div class="text-right space-y-1">
+              <div class="text-xs text-slate-500">Subtotal: <strong id="calc-subtotal">Rs. 0</strong></div>
+              <div id="calc-discount-row" class="hidden text-xs text-emerald-700 font-bold">Button Phone Auto Discount: <span id="calc-discount">-Rs. 0</span></div>
+              <div class="text-lg font-extrabold text-slate-900">Total: <span id="calc-total">Rs. 0</span></div>
+              <div class="text-xs text-blue-700 font-bold">Balance Due: <span id="calc-balance">Rs. 0</span></div>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="px-6 py-3 rounded-xl bg-blue-600 text-white font-extrabold text-sm hover:bg-blue-700 shadow">Create Repair Job</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 3: TECHNICIAN EARNINGS -->
+    <section id="tab-earnings" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 uppercase">Total Earned Commission</div>
+          <div id="earn-total" class="text-2xl font-extrabold text-slate-900 mt-1">Rs. 0</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-600 uppercase">Paid Out</div>
+          <div id="earn-paid" class="text-2xl font-extrabold text-emerald-600 mt-1">Rs. 0</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-blue-600 uppercase">Balance Payable</div>
+          <div id="earn-balance" class="text-2xl font-extrabold text-blue-600 mt-1">Rs. 0</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Pay Amount (Rs.)</label>
+          <input id="payout-amount" type="number" min="1" placeholder="Enter amount" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-48" />
+        </div>
+        <button id="btn-pay-tech" type="button" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">Pay Technician</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Technician Payout Breakdown Summary</h3>
+            <p class="text-xs text-slate-500">History of all payments made to the technician with date, time, and amount.</p>
+          </div>
+          <span id="payout-count-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0 Payments</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+              <tr>
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Date &amp; Time</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="payouts-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EDIT (PASSWORD LOCKED) -->
+    <section id="tab-edit" class="tab-panel hidden">
+      <div id="edit-locked-view" class="max-w-md mx-auto bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-extrabold text-slate-900">Admin Edit Locked</h2>
+        <p class="text-xs text-slate-500">Enter password to edit service prices, commissions, and receipt notice.</p>
+        <input id="edit-password-input" type="password" placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <button id="btn-unlock-edit" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Unlock EDIT</button>
+      </div>
+
+      <div id="edit-unlocked-view" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-extrabold text-slate-900">Edit Prices &amp; Commissions</h2>
+            <div class="flex items-center gap-2">
+              <select id="edit-category-select" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold"></select>
+              <button id="btn-edit-save" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">Save All Changes</button>
+            </div>
+          </div>
+          <div id="edit-rows" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">Receipt Footer Notice (Sinhala)</h3>
+          <textarea id="edit-receipt-notice" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          <button id="btn-save-receipt-notice" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">Save Receipt Notice</button>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Other Electronics Devices List</h3>
+              <p class="text-xs text-slate-500">Items added under "Other Electronics" appear here. You can add, rename, or remove them.</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input id="edit-other-item-new" type="text" placeholder="Add new Other Electronics item..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button id="btn-edit-add-other-item" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">Add Item</button>
+          </div>
+          <div id="edit-other-items-rows" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">Change Admin Password</h3>
+          <p class="text-xs text-slate-500">Used to unlock the EDIT tab and delete Completed / Open bills.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="pwd-current" type="password" placeholder="Current password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input id="pwd-new" type="password" placeholder="New password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input id="pwd-confirm" type="password" placeholder="Confirm new password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button id="btn-change-admin-pwd" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Update Password</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manage List Modal -->
+  <div id="manage-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="manage-title" class="text-base font-extrabold text-slate-900">Manage Items</h3>
+        <button id="manage-close" type="button" class="text-slate-500 hover:text-slate-800 font-bold">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="manage-new-item" type="text" placeholder="Add new item..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <button id="manage-add-btn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold">Add</button>
+      </div>
+      <div id="manage-items-list" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
+      <div class="flex justify-end">
+        <button id="manage-done" type="button" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Job Details Modal -->
+  <div id="details-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div id="details-content" class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Add Advance Modal -->
+  <div id="advance-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="advance-modal-title" class="text-base font-extrabold text-slate-900">Add Advance Payment</h3>
+        <button id="advance-modal-close" type="button" class="text-slate-500 hover:text-slate-800 font-bold">✕</button>
+      </div>
+      <div id="advance-modal-summary" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-slate-700"></div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Advance Amount (Rs.) *</label>
+        <input id="advance-add-input" type="number" min="1" placeholder="Enter amount to add" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div id="advance-history-wrap" class="hidden space-y-1">
+        <div class="text-xs font-bold text-slate-600">Previous Advance Payments</div>
+        <div id="advance-history-list" class="max-h-36 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="advance-modal-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200">Cancel</button>
+        <button id="advance-modal-save" type="button" class="px-5 py-2 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600">Add Advance</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Bill Password Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="delete-modal-title" class="text-base font-extrabold text-slate-900">Delete Bill</h3>
+        <button id="delete-modal-close" type="button" class="text-slate-500 hover:text-slate-800 font-bold">✕</button>
+      </div>
+      <p id="delete-modal-desc" class="text-xs text-slate-600">Enter admin password to permanently delete this bill.</p>
+      <input id="delete-password-input" type="password" placeholder="Admin password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button id="delete-modal-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200">Cancel</button>
+        <button id="delete-modal-confirm" type="button" class="px-5 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Area -->
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    const DEFAULT_ADMIN_PASSWORD = '5510399';
+    const STORAGE_KEY = 'shan_mobile_pos_state_v1';
+    const SHOP_INFO = {
+      name: 'Shan Mobile',
+      address: 'Rathgaga Junction, Ratnapura',
+      shopPhone: '0714144886',
+      techPhone: '0765770679'
+    };
+
+    const DEFAULT_RECEIPT_NOTICE =
+      'අලුත්වැඩියා කිරීමට ලබාදුන් උපකරණ ගැන විමසීමකදී හෝ නැවත ලබාගැනීමේදී මෙම බිල්පත ඉදිරිපත් කිරීම අනිවාර්ය වේ. අලුත්වැඩියාවෙන් දින 30 ක් (මාසයක්) ඇතුලත රැගෙන නොයන්නේ නම් අදාල උපකරණය සඳහා අප ආයතනය වෙතින් ලබාදෙන වගකීම අහෝසි වන බව කරුණාවෙන් සලකන්න';
+
+    const DEVICE_CATEGORIES = [
+      'Mobile Phones/Tab',
+      'Laptop/PC',
+      'Rice Cooker',
+      'Torch',
+      'Blender',
+      'LED Bulb',
+      'Amplifier',
+      'Setup/Home Theater',
+      'Radio',
+      'Fan',
+      'DVD Player',
+      'Electric Kettle',
+      'Heater',
+      'Multi Cord',
+      'Table Lamp',
+      'Car Set',
+      'PCB Board',
+      'Chargable Light',
+      'Power Bank',
+      'Portable Speaker',
+      'Hair Dryer',
+      'Toaster',
+      'Dialog Decorder',
+      'Scale'
+    ];
+
+    const SERVICE_CATEGORIES = [
+      'Button Phone',
+      'Micro Type Android',
+      'Type C Android',
+      'iPhone',
+      'Laptop/PC',
+      'Rice Cooker',
+      'Torch',
+      'Blender',
+      'LED Bulb',
+      'Amplifier',
+      'Setup/Home Theater',
+      'Radio',
+      'Fan',
+      'DVD Player',
+      'Electric Kettle',
+      'Heater',
+      'Multi Cord',
+      'Table Lamp',
+      'Car Set',
+      'PCB Board',
+      'Chargable Light',
+      'Power Bank',
+      'Portable Speaker',
+      'Hair Dryer',
+      'Toaster',
+      'Dialog Decorder',
+      'Scale',
+      'Other Electronics'
+    ];
+
+    const PHONE_MODELS = [
+      { name: 'Nokia 105', cat: 'Button Phone' },
+      { name: 'Nokia 110', cat: 'Button Phone' },
+      { name: 'Samsung Guru', cat: 'Button Phone' },
+      { name: 'Redmi 12', cat: 'Type C Android' },
+      { name: 'Galaxy A15', cat: 'Type C Android' },
+      { name: 'Galaxy A04', cat: 'Micro Type Android' },
+      { name: 'iPhone 13', cat: 'iPhone' },
+      { name: 'iPhone 11', cat: 'iPhone' }
+    ];
+
+    const DEFAULT_FAULTS_MOBILE = ['No Power', 'Charging Issue', 'Display Damaged', 'No Sound', 'Mic Issue', 'Network Issue'];
+    const DEFAULT_FAULTS_OTHER = ['No Power', 'Heating Issue', 'Motor / Coil Fault', 'Switch Fault', 'Noise / Vibration'];
+    const DEFAULT_CONDITIONS_MOBILE = ['Good', 'Scratched', 'Bent Frame', 'Water Damaged'];
+    const DEFAULT_CONDITIONS_OTHER = ['Good', 'Dented', 'Rusty', 'Missing Parts'];
+    const DEFAULT_ACCESSORIES_MOBILE = ['Not Received', 'Battery', 'Back Cover', 'SIM Card', 'Memory Card', 'Charger / Cable', 'Box', 'Power Cord', 'Other'];
+    const DEFAULT_ACCESSORIES_OTHER = ['Not Received', 'Battery', 'Power cable', 'Broken Parts', 'Screw', 'Other Parts'];
+    const DEFAULT_OTHER_ITEMS = ['Electric Kettle', 'Hair Dryer', 'Induction Cooker', 'UPS', 'Router', 'Torch / Lantern', 'Other'];
+
+    const DEFAULT_SERVICES = {
+      'Button Phone': [
+        { name: 'Charging Pin with UV Protection', price: 550, comm: 250 },
+        { name: 'Mic Replacement', price: 550, comm: 250 },
+        { name: 'Speaker Replacement', price: 600, comm: 250 },
+        { name: 'Battery Replacement', price: 950, comm: 0 },
+        { name: 'Battery Pin Replacement', price: 650, comm: 250 },
+        { name: 'Handsfree Port Replacement', price: 650, comm: 250 },
+        { name: 'Housing Replacement', price: 750, comm: 200 },
+        { name: '20p Display Replacement', price: 750, comm: 250 },
+        { name: '24p Display Replacement', price: 1200, comm: 350 },
+        { name: 'Display Repaste', price: 200, comm: 100 },
+        { name: 'Half Short', price: 350, comm: 150 },
+        { name: 'Path Repair', price: 350, comm: 150 },
+        { name: 'Keypad Repair', price: 350, comm: 150 },
+        { name: 'Service/Cleaning', price: 350, comm: 150 },
+        { name: 'Hi Charge', price: 100, comm: 50 },
+        { name: 'Sim Tray Replacement', price: 750, comm: 250 }
+      ],
+      'Micro Type Android': [
+        { name: 'Charging Pin with UV Protection', price: 750, comm: 300 },
+        { name: 'Mic Replacement', price: 750, comm: 300 },
+        { name: 'Speaker Replacement', price: 750, comm: 300 },
+        { name: 'Battery Replacement', price: 2500, comm: 300 },
+        { name: 'Battery Pin Replacement', price: 750, comm: 300 },
+        { name: 'Handsfree Port Replacement', price: 750, comm: 300 },
+        { name: 'Housing Replacement', price: 3500, comm: 500 },
+        { name: 'Display Repaste', price: 800, comm: 300 },
+        { name: 'Half Short', price: 450, comm: 200 },
+        { name: 'Path Repair', price: 450, comm: 200 },
+        { name: 'Outkey Button Repair', price: 350, comm: 150 },
+        { name: 'Outkey Flex Replace', price: 850, comm: 250 },
+        { name: 'Sub Board Replacement', price: 2000, comm: 300 },
+        { name: 'Ribbon Replacement', price: 1800, comm: 300 },
+        { name: 'Back Panel Repaste', price: 700, comm: 300 },
+        { name: 'Service/Cleaning', price: 450, comm: 200 },
+        { name: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { name: 'Sim Tray Replacement', price: 950, comm: 350 },
+        { name: 'Pin Battery hi-charge', price: 200, comm: 100 },
+        { name: 'Ribbon Battery hi-charge', price: 350, comm: 150 },
+        { name: 'OEM Display Replacement', price: 5500, comm: 800 }
+      ],
+      'Type C Android': [
+        { name: 'Charging Pin with UV Protection', price: 850, comm: 350 },
+        { name: 'Mic Replacement', price: 750, comm: 300 },
+        { name: 'Speaker Replacement', price: 850, comm: 350 },
+        { name: 'Battery Replacement', price: 3500, comm: 300 },
+        { name: 'Handsfree Port Replacement', price: 750, comm: 300 },
+        { name: 'Housing Replacement', price: 4000, comm: 500 },
+        { name: 'Display Repaste', price: 800, comm: 300 },
+        { name: 'Half Short', price: 450, comm: 200 },
+        { name: 'Path Repair', price: 450, comm: 200 },
+        { name: 'Outkey Button Repair', price: 350, comm: 150 },
+        { name: 'Outkey Flex Replace', price: 850, comm: 250 },
+        { name: 'Sub Board Replacement', price: 2500, comm: 400 },
+        { name: 'Ribbon Replacement', price: 1800, comm: 300 },
+        { name: 'Back Panel Repaste', price: 700, comm: 300 },
+        { name: 'Service/Cleaning', price: 450, comm: 200 },
+        { name: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { name: 'Sim Tray Replacement', price: 950, comm: 350 },
+        { name: 'Battery hi-charge', price: 350, comm: 150 },
+        { name: 'OEM Display Replacement', price: 5500, comm: 800 }
+      ],
+      'iPhone': [
+        { name: 'Charging Pin Replacement', price: 850, comm: 300 },
+        { name: 'Mic Replacement', price: 750, comm: 300 },
+        { name: 'Speaker Replacement', price: 850, comm: 300 },
+        { name: 'Battery Replacement', price: 3500, comm: 500 },
+        { name: 'Housing Replacement', price: 4000, comm: 500 },
+        { name: 'Display Repaste', price: 500, comm: 200 },
+        { name: 'Half Short', price: 450, comm: 200 },
+        { name: 'Path Repair', price: 450, comm: 200 },
+        { name: 'Outkey Button Repair', price: 350, comm: 150 },
+        { name: 'Outkey Flex Replace', price: 850, comm: 300 },
+        { name: 'Sub Board Replacement', price: 2500, comm: 300 },
+        { name: 'Back Panel Repaste', price: 300, comm: 100 },
+        { name: 'Service/Cleaning', price: 450, comm: 200 },
+        { name: 'Back Panel Paste with repair', price: 300, comm: 100 },
+        { name: 'Sim Tray Replacement', price: 950, comm: 250 },
+        { name: 'Battery hi-charge', price: 350, comm: 150 }
+      ],
+      'Rice Cooker': [
+        { name: 'Heating Plate Replacement', price: 0, comm: 0 },
+        { name: 'Thermostat / Sensor Repair', price: 0, comm: 0 },
+        { name: 'Power Cord / Socket Replace', price: 0, comm: 0 },
+        { name: 'Switch / Lever Repair', price: 0, comm: 0 },
+        { name: 'Fuse / Thermal Cutout Replace', price: 0, comm: 0 },
+        { name: 'Service / Cleaning', price: 0, comm: 0 }
+      ],
+      'Blender': [
+        { name: 'Motor Repair / Rewinding', price: 0, comm: 0 },
+        { name: 'Coupler Replacement', price: 0, comm: 0 },
+        { name: 'Switch / Speed Control Repair', price: 0, comm: 0 },
+        { name: 'Power Cord Replace', price: 0, comm: 0 }
+      ],
+      'Amplifier': [
+        { name: 'IC / Transistor Replacement', price: 0, comm: 0 },
+        { name: 'Volume / Tone Pot Replace', price: 0, comm: 0 },
+        { name: 'Power Supply Repair', price: 0, comm: 0 }
+      ],
+      'Speaker': [
+        { name: 'Speaker Cone / Coil Repair', price: 0, comm: 0 },
+        { name: 'Battery / Charging Board Repair', price: 0, comm: 0 },
+        { name: 'Bluetooth Module Repair', price: 0, comm: 0 }
+      ],
+      'Fan': [
+        { name: 'Capacitor Replacement', price: 0, comm: 0 },
+        { name: 'Motor Winding / Bearing', price: 0, comm: 0 },
+        { name: 'Regulator / Switch Repair', price: 0, comm: 0 }
+      ],
+      'Iron': [
+        { name: 'Heating Element Replace', price: 0, comm: 0 },
+        { name: 'Thermostat Adjustment', price: 0, comm: 0 },
+        { name: 'Power Cord Replace', price: 0, comm: 0 }
+      ],
+      'TV': [
+        { name: 'Power Board Repair', price: 0, comm: 0 },
+        { name: 'Backlight LED Repair', price: 0, comm: 0 },
+        { name: 'Mainboard Repair', price: 0, comm: 0 }
+      ],
+      'Radio': [
+        { name: 'Tuning / Band Repair', price: 0, comm: 0 },
+        { name: 'Audio IC / Speaker Repair', price: 0, comm: 0 }
+      ],
+      'Other Electronics': [
+        { name: 'Circuit / Board Repair', price: 0, comm: 0 },
+        { name: 'Power Supply Repair', price: 0, comm: 0 },
+        { name: 'Service / Cleaning', price: 0, comm: 0 }
+      ]
+    };
+
+    const state = {
+      jobs: [],
+      payouts: [],
+      adminPassword: DEFAULT_ADMIN_PASSWORD,
+      receiptNotice: DEFAULT_RECEIPT_NOTICE,
+      faultsMobile: [...DEFAULT_FAULTS_MOBILE],
+      faultsOther: [...DEFAULT_FAULTS_OTHER],
+      conditionsMobile: [...DEFAULT_CONDITIONS_MOBILE],
+      conditionsOther: [...DEFAULT_CONDITIONS_OTHER],
+      accessoriesList: [...DEFAULT_ACCESSORIES_MOBILE],
+      accessoriesOther: [...DEFAULT_ACCESSORIES_OTHER],
+      otherItemsList: [...DEFAULT_OTHER_ITEMS],
+      servicesCatalog: JSON.parse(JSON.stringify(DEFAULT_SERVICES)),
+      selectedServices: [],
+      pattern: [],
+      editUnlocked: false,
+      manageSection: null
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          jobs: state.jobs,
+          payouts: state.payouts,
+          adminPassword: state.adminPassword,
+          receiptNotice: state.receiptNotice,
+          faultsMobile: state.faultsMobile,
+          faultsOther: state.faultsOther,
+          conditionsMobile: state.conditionsMobile,
+          conditionsOther: state.conditionsOther,
+          accessoriesList: state.accessoriesList,
+          accessoriesOther: state.accessoriesOther,
+          otherItemsList: state.otherItemsList,
+          servicesCatalog: state.servicesCatalog
+        }));
+      } catch (e) {
+        console.warn('Save failed:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (Array.isArray(s.jobs)) state.jobs = s.jobs;
+        if (Array.isArray(s.payouts)) state.payouts = s.payouts;
+        if (typeof s.adminPassword === 'string' && s.adminPassword.trim()) {
+          state.adminPassword = s.adminPassword;
+        }
+        if (typeof s.receiptNotice === 'string' && s.receiptNotice.trim()) {
+          state.receiptNotice = s.receiptNotice.trim().replace(/අහොසි/g, 'අහෝසි');
+        }
+        if (Array.isArray(s.faultsMobile)) state.faultsMobile = s.faultsMobile;
+        if (Array.isArray(s.faultsOther)) state.faultsOther = s.faultsOther;
+        if (Array.isArray(s.conditionsMobile)) state.conditionsMobile = s.conditionsMobile;
+        if (Array.isArray(s.conditionsOther)) state.conditionsOther = s.conditionsOther;
+        if (Array.isArray(s.accessoriesList)) state.accessoriesList = s.accessoriesList;
+        if (Array.isArray(s.accessoriesOther)) state.accessoriesOther = s.accessoriesOther;
+        if (Array.isArray(s.otherItemsList) && s.otherItemsList.length) state.otherItemsList = s.otherItemsList;
+        if (s.servicesCatalog && typeof s.servicesCatalog === 'object') {
+          state.servicesCatalog = { ...DEFAULT_SERVICES, ...s.servicesCatalog };
+        }
+      } catch (e) {
+        console.warn('Load failed:', e);
+      }
+    }
+
+    // Tabs
+    function switchTab(tabName) {
+      if (tabName !== 'edit') {
+        state.editUnlocked = false;
+        document.getElementById('edit-locked-view').classList.remove('hidden');
+        document.getElementById('edit-unlocked-view').classList.add('hidden');
+      }
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const active = b.dataset.tab === tabName;
+        b.className = active
+          ? 'tab-btn px-4 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white'
+          : 'tab-btn px-4 py-2 rounded-lg text-sm font-bold text-slate-200 hover:bg-slate-700';
+      });
+      if (tabName === 'jobs') renderJobs();
+      if (tabName === 'earnings') renderEarnings();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Populate Dropdowns
+    function initDropdowns() {
+      const devCat = document.getElementById('device-category');
+      devCat.innerHTML = DEVICE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+
+      const srvCat = document.getElementById('service-category');
+      srvCat.innerHTML = SERVICE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+
+      const editCat = document.getElementById('edit-category-select');
+      editCat.innerHTML = SERVICE_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function isMobileCategory() {
+      return document.getElementById('device-category').value === 'Mobile Phones/Tab';
+    }
+
+    function renderChecklist(containerId, items, defaultChecked = []) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map((item) => {
+        const checked = defaultChecked.includes(item) ? 'checked' : '';
+        return `
+          <label class="flex items-start gap-2.5 px-3 py-2 rounded-xl border border-slate-200 hover:border-blue-300 cursor-pointer text-sm leading-snug">
+            <input type="checkbox" value="${item}" ${checked} class="mt-0.5 shrink-0 rounded border-slate-300 text-blue-600" />
+            <span class="break-words">${item}</span>
+          </label>
+        `;
+      }).join('');
+
+      if (containerId === 'accessories-list') {
+        const checkboxes = Array.from(el.querySelectorAll('input[type="checkbox"]'));
+        const notReceivedChk = checkboxes.find((c) => c.value === 'Not Received');
+        if (notReceivedChk) {
+          checkboxes.forEach((chk) => {
+            chk.addEventListener('change', () => {
+              if (chk === notReceivedChk) {
+                if (notReceivedChk.checked) {
+                  checkboxes.forEach((other) => {
+                    if (other !== notReceivedChk) other.checked = false;
+                  });
+                } else {
+                  const anyOtherChecked = checkboxes.some((other) => other !== notReceivedChk && other.checked);
+                  if (!anyOtherChecked) notReceivedChk.checked = true;
+                }
+              } else {
+                if (chk.checked) {
+                  notReceivedChk.checked = false;
+                } else {
+                  const anyOtherChecked = checkboxes.some((other) => other !== notReceivedChk && other.checked);
+                  if (!anyOtherChecked) notReceivedChk.checked = true;
+                }
+              }
+            });
+          });
+        }
+      }
+    }
+
+    function renderServices() {
+      const cat = document.getElementById('service-category').value;
+      const list = state.servicesCatalog[cat] || [];
+      const container = document.getElementById('services-list');
+
+      container.innerHTML = list.map((srv) => {
+        const selected = state.selectedServices.find((s) => s.name === srv.name);
+        const isChecked = Boolean(selected);
+        const priceVal = isChecked ? selected.price : srv.price;
+        return `
+          <div class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border ${isChecked ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 bg-white'}">
+            <label class="flex items-start gap-2 cursor-pointer text-sm flex-1 min-w-0 leading-snug">
+              <input type="checkbox" data-srv-name="${srv.name}" data-srv-comm="${srv.comm}" ${isChecked ? 'checked' : ''} class="srv-check mt-0.5 shrink-0 rounded border-slate-300 text-blue-600" />
+              <span class="font-medium break-words">${srv.name}</span>
+            </label>
+            ${
+              isChecked
+                ? `<div class="flex items-center gap-1 shrink-0">
+                     <span class="text-xs text-slate-500 font-bold">Rs.</span>
+                     <input type="number" min="0" value="${priceVal}" data-srv-price="${srv.name}" class="srv-price-input w-20 px-2 py-1 rounded-lg border border-blue-400 bg-white text-right text-sm font-bold" />
+                   </div>`
+                : `<span class="text-xs font-bold text-slate-600 shrink-0 whitespace-nowrap">Rs. ${srv.price}</span>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.srv-check').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const name = chk.dataset.srvName;
+          const comm = Number(chk.dataset.srvComm) || 0;
+          const catalogItem = (state.servicesCatalog[cat] || []).find((x) => x.name === name);
+          if (chk.checked) {
+            if (!state.selectedServices.some((s) => s.name === name)) {
+              state.selectedServices.push({ name, price: catalogItem ? Number(catalogItem.price) : 0, comm });
+            }
+          } else {
+            state.selectedServices = state.selectedServices.filter((s) => s.name !== name);
+          }
+          renderServices();
+          calculateTotals();
+        });
+      });
+
+      container.querySelectorAll('.srv-price-input').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const name = inp.dataset.srvPrice;
+          const item = state.selectedServices.find((s) => s.name === name);
+          if (item) {
+            item.price = Math.max(0, Number(inp.value) || 0);
+            calculateTotals();
+          }
+        });
+      });
+    }
+
+    function calculateTotals() {
+      const subtotal = state.selectedServices.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+      const cat = document.getElementById('service-category').value;
+      const count = state.selectedServices.length;
+      let discount = 0;
+
+      if (cat === 'Button Phone' && count >= 2) {
+        discount = 200 + (count - 2) * 100;
+      }
+
+      const total = Math.max(0, subtotal - discount);
+      const advance = Math.max(0, Number(document.getElementById('advance-paid').value) || 0);
+      const balance = Math.max(0, total - advance);
+
+      document.getElementById('calc-subtotal').textContent = `Rs. ${subtotal.toLocaleString()}`;
+      const discRow = document.getElementById('calc-discount-row');
+      if (discount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('calc-discount').textContent = `-Rs. ${discount.toLocaleString()}`;
+      } else {
+        discRow.classList.add('hidden');
+      }
+      document.getElementById('calc-total').textContent = `Rs. ${total.toLocaleString()}`;
+      document.getElementById('calc-balance').textContent = `Rs. ${balance.toLocaleString()}`;
+      return { subtotal, discount, total, advance, balance };
+    }
+
+    function onCategoryChange() {
+      const isMobile = isMobileCategory();
+      const cat = document.getElementById('device-category').value;
+      const isOtherElectronics = cat === 'Other Electronics';
+
+      document.getElementById('mobile-specific-section').classList.toggle('hidden', !isMobile);
+      document.getElementById('appliance-brand-wrap').classList.toggle('hidden', isMobile);
+      document.getElementById('other-electronics-item-wrap').classList.toggle('hidden', !isOtherElectronics);
+      document.getElementById('accessories-type-badge').textContent = isMobile ? 'Mobile Phones' : 'Other Electronics';
+
+      if (isOtherElectronics) {
+        renderOtherItemsSelect();
+      }
+
+      renderChecklist('faults-list', isMobile ? state.faultsMobile : state.faultsOther);
+      renderChecklist('conditions-list', isMobile ? state.conditionsMobile : state.conditionsOther);
+      renderChecklist(
+        'accessories-list',
+        isMobile ? state.accessoriesList : state.accessoriesOther,
+        ['Not Received']
+      );
+
+      const srvCatEl = document.getElementById('service-category');
+      if (isMobile) {
+        if (!['Button Phone', 'Micro Type Android', 'Type C Android', 'iPhone'].includes(srvCatEl.value)) {
+          srvCatEl.value = 'Button Phone';
+        }
+      } else {
+        srvCatEl.value = SERVICE_CATEGORIES.includes(cat) ? cat : 'Other Electronics';
+      }
+
+      document.getElementById('detected-category-badge').textContent = `Auto-detected: ${srvCatEl.value}`;
+      renderServices();
+      calculateTotals();
+    }
+
+    document.getElementById('device-category').addEventListener('change', onCategoryChange);
+    document.getElementById('service-category').addEventListener('change', () => {
+      document.getElementById('detected-category-badge').textContent = `Auto-detected: ${document.getElementById('service-category').value}`;
+      renderServices();
+      calculateTotals();
+    });
+    document.getElementById('advance-paid').addEventListener('input', calculateTotals);
+
+    // Phone Model Auto-Detect & Suggestions
+    const modelInput = document.getElementById('phone-model');
+    const modelSug = document.getElementById('model-suggestions');
+
+    function detectPhoneCategory(val) {
+      const q = (val || '').toLowerCase();
+      if (q.includes('iphone') || q.includes('ios')) return 'iPhone';
+      if (q.includes('105') || q.includes('110') || q.includes('guru') || q.includes('button')) return 'Button Phone';
+      if (q.includes('a04') || q.includes('micro')) return 'Micro Type Android';
+      if (q.includes('redmi') || q.includes('a15') || q.includes('type c') || q.includes('galaxy')) return 'Type C Android';
+      return null;
+    }
+
+    modelInput.addEventListener('input', () => {
+      const val = modelInput.value.trim();
+      document.getElementById('model-card-label').textContent = val || 'Phone Model';
+      const detected = detectPhoneCategory(val);
+      if (detected) {
+        document.getElementById('service-category').value = detected;
+        document.getElementById('detected-category-badge').textContent = `Auto-detected: ${detected}`;
+        renderServices();
+        calculateTotals();
+      }
+      const matches = PHONE_MODELS.filter((m) => m.name.toLowerCase().includes(val.toLowerCase()));
+      if (!val || !matches.length) {
+        modelSug.classList.add('hidden');
+        return;
+      }
+      modelSug.innerHTML = matches.map((m) => `
+        <button type="button" class="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 flex justify-between" data-name="${m.name}" data-cat="${m.cat}">
+          <span class="font-semibold">${m.name}</span>
+          <span class="text-xs text-blue-700">${m.cat}</span>
+        </button>
+      `).join('');
+      modelSug.classList.remove('hidden');
+      modelSug.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          modelInput.value = b.dataset.name;
+          document.getElementById('model-card-label').textContent = b.dataset.name;
+          document.getElementById('service-category').value = b.dataset.cat;
+          document.getElementById('detected-category-badge').textContent = `Auto-detected: ${b.dataset.cat}`;
+          modelSug.classList.add('hidden');
+          renderServices();
+          calculateTotals();
+        });
+      });
+    });
+
+    // Pattern Lock (Drag + Tap with SVG Lines)
+    const patternStage = document.getElementById('pattern-stage');
+    const patternLines = document.getElementById('pattern-lines');
+    const patternGrid = document.getElementById('pattern-grid');
+    let isDrawingPattern = false;
+    let pointerPos = null;
+
+    for (let i = 1; i <= 9; i++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.dataset.dot = i;
+      dot.className = 'pattern-dot h-8 w-8 rounded-full border-2 border-slate-400 bg-slate-100';
+      patternGrid.appendChild(dot);
+    }
+
+    function getDotCenterInStage(dotEl) {
+      const stageRect = patternStage.getBoundingClientRect();
+      const dotRect = dotEl.getBoundingClientRect();
+      return {
+        x: dotRect.left - stageRect.left + dotRect.width / 2,
+        y: dotRect.top - stageRect.top + dotRect.height / 2
+      };
+    }
+
+    function renderPatternVisual() {
+      const stageRect = patternStage.getBoundingClientRect();
+      const w = Math.max(1, stageRect.width);
+      const h = Math.max(1, stageRect.height);
+      patternLines.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+      patternGrid.querySelectorAll('.pattern-dot').forEach((d) => {
+        d.classList.toggle('active', state.pattern.includes(Number(d.dataset.dot)));
+      });
+
+      const pts = state.pattern
+        .map((val) => patternGrid.querySelector(`[data-dot="${val}"]`))
+        .filter(Boolean)
+        .map(getDotCenterInStage);
+
+      let svgHtml = '';
+      if (pts.length > 1) {
+        const poly = pts.map((p) => `${p.x},${p.y}`).join(' ');
+        svgHtml += `<polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
+      }
+      if (isDrawingPattern && pts.length > 0 && pointerPos) {
+        const last = pts[pts.length - 1];
+        svgHtml += `<line x1="${last.x}" y1="${last.y}" x2="${pointerPos.x}" y2="${pointerPos.y}" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3" opacity="0.65" />`;
+      }
+      patternLines.innerHTML = svgHtml;
+      document.getElementById('pattern-sequence-text').textContent = state.pattern.length ? state.pattern.join(' → ') : 'None';
+    }
+
+    function addPatternDotFromPoint(clientX, clientY) {
+      const target = document.elementFromPoint(clientX, clientY);
+      const dot = target && target.closest ? target.closest('.pattern-dot') : null;
+      if (!dot || !patternGrid.contains(dot)) return;
+      const val = Number(dot.dataset.dot);
+      if (!state.pattern.includes(val)) state.pattern.push(val);
+    }
+
+    function resetPatternLock() {
+      isDrawingPattern = false;
+      pointerPos = null;
+      state.pattern = [];
+      renderPatternVisual();
+    }
+
+    patternStage.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      patternStage.setPointerCapture(e.pointerId);
+      isDrawingPattern = true;
+      state.pattern = [];
+      const rect = patternStage.getBoundingClientRect();
+      pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      addPatternDotFromPoint(e.clientX, e.clientY);
+      renderPatternVisual();
+    });
+
+    patternStage.addEventListener('pointermove', (e) => {
+      if (!isDrawingPattern) return;
+      e.preventDefault();
+      const rect = patternStage.getBoundingClientRect();
+      pointerPos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      addPatternDotFromPoint(e.clientX, e.clientY);
+      renderPatternVisual();
+    });
+
+    function finishPatternPointer(e) {
+      if (!isDrawingPattern) return;
+      isDrawingPattern = false;
+      pointerPos = null;
+      if (e && patternStage.hasPointerCapture && patternStage.hasPointerCapture(e.pointerId)) {
+        patternStage.releasePointerCapture(e.pointerId);
+      }
+      renderPatternVisual();
+    }
+
+    patternStage.addEventListener('pointerup', finishPatternPointer);
+    patternStage.addEventListener('pointercancel', finishPatternPointer);
+    document.getElementById('btn-clear-pattern').addEventListener('click', resetPatternLock);
+
+    function renderOtherItemsSelect() {
+      const sel = document.getElementById('other-item-select');
+      const items = state.otherItemsList || DEFAULT_OTHER_ITEMS;
+      const current = sel.value;
+      sel.innerHTML = `<option value="">-- Select saved item --</option>` +
+        items.map((item) => `<option value="${item}">${item}</option>`).join('');
+      if (current && items.includes(current)) sel.value = current;
+    }
+
+    document.getElementById('other-item-select').addEventListener('change', (e) => {
+      if (e.target.value) {
+        document.getElementById('other-item-manual').value = e.target.value;
+      }
+    });
+
+    document.getElementById('btn-save-other-item').addEventListener('click', () => {
+      const val = document.getElementById('other-item-manual').value.trim();
+      if (!val) return showToast('Enter an item name first.');
+      if (!state.otherItemsList.includes(val)) {
+        state.otherItemsList.push(val);
+        saveState();
+      }
+      renderOtherItemsSelect();
+      document.getElementById('other-item-select').value = val;
+      showToast(`Saved "${val}" to Other Items list.`);
+    });
+
+    // Manage Modal (Add New / Edit)
+    function getManageArray() {
+      const isMobile = isMobileCategory();
+      if (state.manageSection === 'other-items') return state.otherItemsList;
+      if (state.manageSection === 'faults') return isMobile ? state.faultsMobile : state.faultsOther;
+      if (state.manageSection === 'conditions') return isMobile ? state.conditionsMobile : state.conditionsOther;
+      if (state.manageSection === 'accessories') return isMobile ? state.accessoriesList : state.accessoriesOther;
+      return null;
+    }
+
+    function openManageModal(section) {
+      state.manageSection = section;
+      const modal = document.getElementById('manage-modal');
+      const listEl = document.getElementById('manage-items-list');
+      const newInput = document.getElementById('manage-new-item');
+      newInput.value = '';
+
+      if (section === 'services') {
+        const cat = document.getElementById('service-category').value;
+        document.getElementById('manage-title').textContent = `Manage Services (${cat})`;
+        const arr = state.servicesCatalog[cat] || [];
+        listEl.innerHTML = arr.map((item, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 text-sm">
+            <span>${item.name} <span class="text-xs text-slate-500">(Rs. ${item.price})</span></span>
+            <button type="button" data-del="${idx}" class="text-rose-600 font-bold text-xs">Remove</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            arr.splice(Number(btn.dataset.del), 1);
+            openManageModal('services');
+          });
+        });
+      } else {
+        const arr = getManageArray() || [];
+        document.getElementById('manage-title').textContent = `Manage ${section.toUpperCase()}`;
+        listEl.innerHTML = arr.map((item, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 text-sm">
+            <span>${item}</span>
+            <button type="button" data-del="${idx}" class="text-rose-600 font-bold text-xs">Remove</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-del]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            arr.splice(Number(btn.dataset.del), 1);
+            openManageModal(section);
+          });
+        });
+      }
+      modal.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('[data-manage-section]').forEach((btn) => {
+      btn.addEventListener('click', () => openManageModal(btn.dataset.manageSection));
+    });
+
+    document.getElementById('manage-add-btn').addEventListener('click', () => {
+      const val = document.getElementById('manage-new-item').value.trim();
+      if (!val) return;
+      if (state.manageSection === 'services') {
+        const cat = document.getElementById('service-category').value;
+        state.servicesCatalog[cat] = state.servicesCatalog[cat] || [];
+        state.servicesCatalog[cat].push({ name: val, price: 0, comm: 0 });
+      } else {
+        const arr = getManageArray();
+        if (arr && !arr.includes(val)) arr.push(val);
+      }
+      openManageModal(state.manageSection);
+    });
+
+    function closeManageModal() {
+      document.getElementById('manage-modal').classList.add('hidden');
+      saveState();
+      onCategoryChange();
+    }
+    document.getElementById('manage-close').addEventListener('click', closeManageModal);
+    document.getElementById('manage-done').addEventListener('click', closeManageModal);
+
+    // Job Form Submit
+    const custPhoneInput = document.getElementById('cust-phone');
+    const custPhoneExtraInput = document.getElementById('cust-phone-extra');
+    const phoneError = document.getElementById('phone-error');
+    const phoneExtraError = document.getElementById('phone-extra-error');
+
+    function validatePhoneInput(inputEl, errorEl, isRequired) {
+      const digits = inputEl.value.replace(/\D/g, '').slice(0, 10);
+      if (inputEl.value !== digits) inputEl.value = digits;
+      const isInvalid = isRequired ? digits.length !== 10 : (digits.length > 0 && digits.length !== 10);
+      if (isInvalid && (digits.length > 0 || isRequired)) {
+        inputEl.classList.add('border-rose-500', 'ring-1', 'ring-rose-500');
+        inputEl.classList.remove('border-slate-300');
+        errorEl.classList.remove('hidden');
+      } else {
+        inputEl.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500');
+        inputEl.classList.add('border-slate-300');
+        errorEl.classList.add('hidden');
+      }
+      return !isInvalid;
+    }
+
+    custPhoneInput.addEventListener('input', () => validatePhoneInput(custPhoneInput, phoneError, true));
+    custPhoneExtraInput.addEventListener('input', () => validatePhoneInput(custPhoneExtraInput, phoneExtraError, false));
+
+    document.getElementById('job-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      // 1. Customer Information
+      const custName = document.getElementById('cust-name').value.trim();
+      const custAddress = document.getElementById('cust-address').value.trim();
+      if (!custName) {
+        document.getElementById('cust-name').focus();
+        return showToast('Please enter Customer Name (Section 1).');
+      }
+      const isPrimaryValid = validatePhoneInput(custPhoneInput, phoneError, true);
+      const isExtraValid = validatePhoneInput(custPhoneExtraInput, phoneExtraError, false);
+      if (!isPrimaryValid || !isExtraValid) {
+        if (!isPrimaryValid) custPhoneInput.focus();
+        else custPhoneExtraInput.focus();
+        return showToast('Phone number must be exactly 10 digits (Section 1).');
+      }
+      if (!custAddress) {
+        document.getElementById('cust-address').focus();
+        return showToast('Please enter Customer Address (Section 1).');
+      }
+
+      // 2. Device Details
+      const phone = custPhoneInput.value;
+      const category = document.getElementById('device-category').value;
+      const isMobile = category === 'Mobile Phones/Tab';
+      const phoneModelVal = document.getElementById('phone-model').value.trim();
+      const otherItemName = document.getElementById('other-item-manual')?.value.trim() || document.getElementById('other-item-select')?.value || '';
+      const brandVal = document.getElementById('appliance-brand')?.value.trim() || '';
+
+      if (isMobile && !phoneModelVal) {
+        document.getElementById('phone-model').focus();
+        return showToast('Please enter the Phone Model (Section 2).');
+      }
+      if (!isMobile && !otherItemName && !brandVal) {
+        if (category === 'Other Electronics') document.getElementById('other-item-manual').focus();
+        else document.getElementById('appliance-brand').focus();
+        return showToast('Please enter the Item Name or Brand / Model (Section 2).');
+      }
+
+      const applianceLabel = [otherItemName, brandVal].filter(Boolean).join(' - ') || category;
+
+      // 3A. Device Fault
+      const faults = Array.from(document.querySelectorAll('#faults-list input:checked')).map((el) => el.value);
+      if (!faults.length) {
+        document.getElementById('faults-list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return showToast('Please select at least one Device Fault (Section 3A).');
+      }
+
+      // 3B. Device Condition
+      const conditions = Array.from(document.querySelectorAll('#conditions-list input:checked')).map((el) => el.value);
+      if (!conditions.length) {
+        document.getElementById('conditions-list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return showToast('Please select at least one Device Condition (Section 3B).');
+      }
+
+      // 4. Accessories Received
+      const accessories = Array.from(document.querySelectorAll('#accessories-list input:checked')).map((el) => el.value);
+      const customAcc = document.getElementById('custom-accessories')?.value.trim();
+      if (customAcc) accessories.push(customAcc);
+      if (!accessories.length) {
+        document.getElementById('accessories-list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return showToast('Please select at least one Accessory option (Section 4).');
+      }
+
+      // 5. Planned Services
+      if (!state.selectedServices.length) {
+        document.getElementById('services-list').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return showToast('Please select at least one Planned Service (Section 5).');
+      }
+
+      // 6. Advance Paid
+      const advanceInput = document.getElementById('advance-paid');
+      if (advanceInput.value.trim() === '' || Number(advanceInput.value) < 0) {
+        advanceInput.focus();
+        return showToast('Please enter a valid Advance Paid amount (Section 6).');
+      }
+
+      const totals = calculateTotals();
+      const commission = state.selectedServices.reduce((sum, s) => sum + (Number(s.comm) || 0), 0);
+
+      const job = {
+        id: 'JOB-' + String(1001 + state.jobs.length),
+        date: new Date().toLocaleString(),
+        customer: custName,
+        phone,
+        extraPhone: document.getElementById('cust-phone-extra').value.trim(),
+        address: custAddress,
+        category,
+        color: document.getElementById('device-color').value,
+        model: isMobile ? phoneModelVal : applianceLabel,
+        lockType: isMobile ? (document.getElementById('lock-type')?.value || (state.pattern.length ? 'Pattern' : 'None')) : 'None',
+        pinCode: document.getElementById('pin-code')?.value.trim() || '',
+        pattern: [...state.pattern],
+        faults,
+        conditions,
+        accessories,
+        services: [...state.selectedServices],
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        total: totals.total,
+        advance: totals.advance,
+        advanceHistory: totals.advance > 0 ? [{ amount: totals.advance, date: new Date().toLocaleString() }] : [],
+        balance: totals.balance,
+        commission,
+        status: 'Open'
+      };
+
+      state.jobs.unshift(job);
+      saveState();
+
+      document.getElementById('job-form').reset();
+      document.getElementById('device-color').value = 'Not Specified';
+      document.getElementById('model-card-label').textContent = 'Phone Model';
+      document.getElementById('other-item-manual').value = '';
+      state.selectedServices = [];
+      resetPatternLock();
+      onCategoryChange();
+      switchTab('jobs');
+      showToast(`Created ${job.id}`);
+    });
+
+    // Render Jobs
+    function renderJobs() {
+      const q = (document.getElementById('job-search').value || '').toLowerCase();
+      const st = document.getElementById('job-filter-status').value;
+      const filtered = state.jobs.filter((j) => {
+        const matchStatus = st === 'ALL' || j.status === st;
+        const matchText = !q || [j.id, j.customer, j.phone, j.model].some((v) => String(v).toLowerCase().includes(q));
+        return matchStatus && matchText;
+      });
+
+      document.getElementById('kpi-total').textContent = state.jobs.length;
+      document.getElementById('kpi-open').textContent = state.jobs.filter((j) => j.status === 'Open').length;
+      document.getElementById('kpi-done').textContent = state.jobs.filter((j) => j.status === 'Completed').length;
+      const rev = state.jobs.reduce((s, j) => s + (j.status === 'Completed' ? j.total : j.advance), 0);
+      document.getElementById('kpi-revenue').textContent = `Rs. ${rev.toLocaleString()}`;
+
+      const tbody = document.getElementById('jobs-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No repair jobs found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((j) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-blue-700">${j.id}</td>
+          <td class="py-3 px-4"><div class="font-semibold">${j.customer}</div><div class="text-xs text-slate-500">${j.phone}</div></td>
+          <td class="py-3 px-4">${j.model} <span class="text-xs text-slate-400">(${j.color})</span></td>
+          <td class="py-3 px-4 font-bold">Rs. ${j.total.toLocaleString()}</td>
+          <td class="py-3 px-4 text-emerald-700 font-semibold">Rs. ${j.advance.toLocaleString()}</td>
+          <td class="py-3 px-4 text-rose-600 font-semibold">Rs. ${j.balance.toLocaleString()}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${j.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${j.status}</span></td>
+          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+            <button onclick="openJobDetails('${j.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">View</button>
+            <button onclick="printSinhalaBill('${j.id}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-700 text-xs font-bold">Print</button>
+            ${j.status !== 'Completed' ? `<button onclick="openAddAdvance('${j.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white hover:bg-amber-600 text-xs font-bold">Add Advance</button>` : ''}
+            ${j.status !== 'Completed' ? `<button onclick="completeJob('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold">Complete</button>` : ''}
+            <button onclick="deleteJob('${j.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('job-search').addEventListener('input', renderJobs);
+    document.getElementById('job-filter-status').addEventListener('change', renderJobs);
+
+    window.openJobDetails = function (id) {
+      const j = state.jobs.find((x) => x.id === id);
+      if (!j) return;
+      const modal = document.getElementById('details-modal');
+      const content = document.getElementById('details-content');
+      content.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-extrabold">${j.id} — ${j.customer}</h3>
+          <button onclick="document.getElementById('details-modal').classList.add('hidden')" class="font-bold text-slate-500">✕</button>
+        </div>
+        <div class="text-xs text-slate-600 space-y-1">
+          <div><strong>Phone:</strong> ${j.phone}${j.extraPhone ? ' / ' + j.extraPhone : ''}</div>
+          <div><strong>Address:</strong> ${j.address}</div>
+          <div><strong>Device:</strong> ${j.category} — ${j.model} (${j.color})</div>
+          <div><strong>Faults:</strong> ${j.faults.join(', ')}</div>
+          <div><strong>Condition:</strong> ${j.conditions.join(', ')}</div>
+          <div><strong>Accessories:</strong> ${j.accessories.join(', ')}</div>
+          ${j.lockType === 'Pattern' && j.pattern.length ? `<div><strong>Pattern:</strong> ${j.pattern.join(' → ')}</div>` : ''}
+        </div>
+        <div class="border-t pt-3 space-y-1 text-sm">
+          ${j.services.map((s) => `<div class="flex justify-between"><span>${s.name}</span><span>Rs. ${Number(s.price).toLocaleString()}</span></div>`).join('')}
+          <div class="flex justify-between font-bold pt-2 border-t"><span>Total</span><span>Rs. ${j.total.toLocaleString()}</span></div>
+          <div class="flex justify-between text-emerald-700"><span>Advance</span><span>Rs. ${j.advance.toLocaleString()}</span></div>
+          <div class="flex justify-between text-rose-600 font-bold"><span>Balance</span><span>Rs. ${j.balance.toLocaleString()}</span></div>
+        </div>
+        ${Array.isArray(j.advanceHistory) && j.advanceHistory.length ? `
+          <div class="border-t pt-3 space-y-1 text-xs">
+            <div class="font-bold text-slate-700">Advance Payment History</div>
+            ${j.advanceHistory.map((h) => `<div class="flex justify-between text-slate-600"><span>${h.date}</span><span class="font-bold text-emerald-700">+Rs. ${Number(h.amount).toLocaleString()}</span></div>`).join('')}
+          </div>
+        ` : ''}
+      `;
+      modal.classList.remove('hidden');
+    };
+
+    let activeAdvanceJobId = null;
+
+    window.openAddAdvance = function (id) {
+      const j = state.jobs.find((x) => x.id === id);
+      if (!j || j.status === 'Completed') return;
+      activeAdvanceJobId = id;
+      document.getElementById('advance-modal-title').textContent = `Add Advance — ${j.id}`;
+      document.getElementById('advance-modal-summary').innerHTML = `
+        <div class="flex justify-between"><span>Total:</span><strong>Rs. ${j.total.toLocaleString()}</strong></div>
+        <div class="flex justify-between"><span>Paid Advance:</span><strong class="text-emerald-700">Rs. ${j.advance.toLocaleString()}</strong></div>
+        <div class="flex justify-between"><span>Remaining Balance:</span><strong class="text-rose-600">Rs. ${j.balance.toLocaleString()}</strong></div>
+      `;
+      document.getElementById('advance-add-input').value = '';
+      const historyWrap = document.getElementById('advance-history-wrap');
+      const historyList = document.getElementById('advance-history-list');
+      const hist = Array.isArray(j.advanceHistory) ? j.advanceHistory : [];
+      if (hist.length) {
+        historyWrap.classList.remove('hidden');
+        historyList.innerHTML = hist.map((h) => `
+          <div class="flex justify-between px-3 py-2">
+            <span class="text-slate-500">${h.date}</span>
+            <span class="font-bold text-emerald-700">+Rs. ${Number(h.amount).toLocaleString()}</span>
+          </div>
+        `).join('');
+      } else {
+        historyWrap.classList.add('hidden');
+      }
+      document.getElementById('advance-modal').classList.remove('hidden');
+    };
+
+    function closeAdvanceModal() {
+      activeAdvanceJobId = null;
+      document.getElementById('advance-modal').classList.add('hidden');
+    }
+
+    document.getElementById('advance-modal-close').addEventListener('click', closeAdvanceModal);
+    document.getElementById('advance-modal-cancel').addEventListener('click', closeAdvanceModal);
+
+    document.getElementById('advance-modal-save').addEventListener('click', () => {
+      if (!activeAdvanceJobId) return;
+      const j = state.jobs.find((x) => x.id === activeAdvanceJobId);
+      if (!j) return closeAdvanceModal();
+      const addAmt = Number(document.getElementById('advance-add-input').value) || 0;
+      if (addAmt <= 0) return showToast('Enter a valid advance amount.');
+      j.advance = (Number(j.advance) || 0) + addAmt;
+      j.balance = Math.max(0, (Number(j.total) || 0) - j.advance);
+      j.advanceHistory = Array.isArray(j.advanceHistory) ? j.advanceHistory : [];
+      j.advanceHistory.push({ amount: addAmt, date: new Date().toLocaleString() });
+      saveState();
+      renderJobs();
+      closeAdvanceModal();
+      showToast(`Added Rs. ${addAmt.toLocaleString()} advance to ${j.id}.`);
+    });
+
+    window.completeJob = function (id) {
+      const j = state.jobs.find((x) => x.id === id);
+      if (!j) return;
+      j.status = 'Completed';
+      j.balance = 0;
+      saveState();
+      renderJobs();
+      renderEarnings();
+      showToast(`${j.id} marked as Completed.`);
+    };
+
+    let activeDeleteJobId = null;
+
+    window.deleteJob = function (id) {
+      const j = state.jobs.find((x) => x.id === id);
+      if (!j) return;
+      activeDeleteJobId = id;
+      document.getElementById('delete-modal-title').textContent = `Delete ${j.id}`;
+      document.getElementById('delete-modal-desc').textContent = `Status: ${j.status}. Enter admin password to permanently delete this bill.`;
+      document.getElementById('delete-password-input').value = '';
+      document.getElementById('delete-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('delete-password-input').focus(), 50);
+    };
+
+    function closeDeleteModal() {
+      activeDeleteJobId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    document.getElementById('delete-modal-close').addEventListener('click', closeDeleteModal);
+    document.getElementById('delete-modal-cancel').addEventListener('click', closeDeleteModal);
+    document.getElementById('delete-modal-confirm').addEventListener('click', () => {
+      if (!activeDeleteJobId) return;
+      const pwd = document.getElementById('delete-password-input').value;
+      if (pwd !== state.adminPassword) return showToast('Incorrect admin password.');
+      const deletedId = activeDeleteJobId;
+      state.jobs = state.jobs.filter((x) => x.id !== deletedId);
+      saveState();
+      renderJobs();
+      renderEarnings();
+      closeDeleteModal();
+      showToast(`${deletedId} deleted.`);
+    });
+
+    window.printSinhalaBill = function (id) {
+      const j = state.jobs.find((x) => x.id === id);
+      if (!j) return;
+      const notice = (state.receiptNotice || DEFAULT_RECEIPT_NOTICE).replace(/අහොසි/g, 'අහෝසි');
+      const area = document.getElementById('print-area');
+      area.innerHTML = `
+        <div style="padding:8px;font-size:12px;line-height:1.45;color:#111;">
+          <div style="text-align:center;font-weight:700;font-size:15px;">${SHOP_INFO.name}</div>
+          <div style="text-align:center;font-size:11px;">${SHOP_INFO.address}</div>
+          <div style="text-align:center;font-size:11px;">දුරකථන: ${SHOP_INFO.shopPhone} / ${SHOP_INFO.techPhone}</div>
+          <hr style="margin:6px 0;border-dashed #666;" />
+          <div><strong>බිල් අංකය:</strong> ${j.id}</div>
+          <div><strong>පාරිභෝගිකයා:</strong> ${j.customer} (${j.phone})</div>
+          <div><strong>උපකරණය:</strong> ${j.model} (${j.color})</div>
+          <hr style="margin:6px 0;border-dashed #666;" />
+          ${j.services.map((s) => `<div style="display:flex;justify-content:space-between;"><span>${s.name}</span><span>රු. ${Number(s.price).toLocaleString()}</span></div>`).join('')}
+          <hr style="margin:6px 0;border-dashed #666;" />
+          <div style="display:flex;justify-content:space-between;font-weight:700;"><span>මුළු මුදල</span><span>රු. ${j.total.toLocaleString()}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>අත්තිකාරම්</span><span>රු. ${j.advance.toLocaleString()}</span></div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;"><span>ශේෂය</span><span>රු. ${j.balance.toLocaleString()}</span></div>
+          <hr style="margin:8px 0;border-dashed #666;" />
+          <div style="font-size:11px;">${notice}</div>
+          <div style="text-align:center;margin-top:8px;font-size:11px;">ස්තූතියි! නැවතත් Shan Mobile වෙත පැමිණෙන්න.</div>
+        </div>
+      `;
+      area.classList.remove('hidden');
+      window.print();
+      setTimeout(() => area.classList.add('hidden'), 500);
+    };
+
+    // Earnings
+    function renderEarnings() {
+      const earned = state.jobs.reduce((s, j) => s + (Number(j.commission) || 0), 0);
+      const paid = state.payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const bal = Math.max(0, earned - paid);
+      document.getElementById('earn-total').textContent = `Rs. ${earned.toLocaleString()}`;
+      document.getElementById('earn-paid').textContent = `Rs. ${paid.toLocaleString()}`;
+      document.getElementById('earn-balance').textContent = `Rs. ${bal.toLocaleString()}`;
+
+      const badge = document.getElementById('payout-count-badge');
+      const tbody = document.getElementById('payouts-tbody');
+      if (badge) {
+        badge.textContent = `${state.payouts.length} ${state.payouts.length === 1 ? 'Payment' : 'Payments'}`;
+      }
+      if (tbody) {
+        if (!state.payouts.length) {
+          tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400">No technician payouts recorded yet.</td></tr>`;
+        } else {
+          const ordered = [...state.payouts].reverse();
+          tbody.innerHTML = ordered.map((p, idx) => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-bold text-slate-500">${ordered.length - idx}</td>
+              <td class="py-3 px-4 text-slate-700">${p.date || '-'}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-emerald-700">Rs. ${(Number(p.amount) || 0).toLocaleString()}</td>
+            </tr>
+          `).join('');
+        }
+      }
+    }
+
+    document.getElementById('btn-pay-tech').addEventListener('click', () => {
+      const amt = Number(document.getElementById('payout-amount').value) || 0;
+      if (amt <= 0) return showToast('Enter a valid amount.');
+      state.payouts.push({ amount: amt, date: new Date().toLocaleString() });
+      document.getElementById('payout-amount').value = '';
+      saveState();
+      renderEarnings();
+      showToast('Successfully paid to Technician');
+    });
+
+    // EDIT Tab
+    document.getElementById('btn-unlock-edit').addEventListener('click', () => {
+      const pwd = document.getElementById('edit-password-input').value;
+      if (pwd !== state.adminPassword) return showToast('Incorrect password.');
+      state.editUnlocked = true;
+      document.getElementById('edit-password-input').value = '';
+      document.getElementById('edit-locked-view').classList.add('hidden');
+      document.getElementById('edit-unlocked-view').classList.remove('hidden');
+      document.getElementById('edit-receipt-notice').value = state.receiptNotice || DEFAULT_RECEIPT_NOTICE;
+      renderEditRows();
+      renderEditOtherItems();
+    });
+
+    function renderEditOtherItems() {
+      const container = document.getElementById('edit-other-items-rows');
+      if (!container) return;
+      const list = state.otherItemsList || [];
+      if (!list.length) {
+        container.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">No saved Other Electronics items.</div>`;
+        return;
+      }
+      container.innerHTML = list.map((item, idx) => `
+        <div class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50">
+          <input type="text" value="${item.replace(/"/g, '&quot;')}" data-edit-other-idx="${idx}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium" />
+          <button type="button" data-save-other-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Save</button>
+          <button type="button" data-del-other-idx="${idx}" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100">Remove</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-save-other-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.saveOtherIdx);
+          const inp = container.querySelector(`[data-edit-other-idx="${idx}"]`);
+          const val = (inp?.value || '').trim();
+          if (!val) return showToast('Item name cannot be empty.');
+          state.otherItemsList[idx] = val;
+          saveState();
+          renderOtherItemsSelect();
+          renderEditOtherItems();
+          showToast(`Updated "${val}".`);
+        });
+      });
+
+      container.querySelectorAll('[data-del-other-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.delOtherIdx);
+          const removed = state.otherItemsList.splice(idx, 1);
+          saveState();
+          renderOtherItemsSelect();
+          renderEditOtherItems();
+          showToast(`Removed "${removed[0]}".`);
+        });
+      });
+    }
+
+    document.getElementById('btn-edit-add-other-item').addEventListener('click', () => {
+      const inp = document.getElementById('edit-other-item-new');
+      const val = inp.value.trim();
+      if (!val) return showToast('Enter an item name first.');
+      if (!state.otherItemsList.includes(val)) {
+        state.otherItemsList.push(val);
+        saveState();
+        renderOtherItemsSelect();
+        renderEditOtherItems();
+        showToast(`Added "${val}".`);
+      } else {
+        showToast('Item already exists.');
+      }
+      inp.value = '';
+    });
+
+    document.getElementById('btn-change-admin-pwd').addEventListener('click', () => {
+      const cur = document.getElementById('pwd-current').value;
+      const next = document.getElementById('pwd-new').value.trim();
+      const conf = document.getElementById('pwd-confirm').value.trim();
+      if (cur !== state.adminPassword) return showToast('Current password is incorrect.');
+      if (next.length < 4) return showToast('New password must be at least 4 characters.');
+      if (next !== conf) return showToast('New passwords do not match.');
+      state.adminPassword = next;
+      document.getElementById('pwd-current').value = '';
+      document.getElementById('pwd-new').value = '';
+      document.getElementById('pwd-confirm').value = '';
+      saveState();
+      showToast('Admin password updated successfully.');
+    });
+
+    function renderEditRows() {
+      const cat = document.getElementById('edit-category-select').value;
+      const list = state.servicesCatalog[cat] || [];
+      document.getElementById('edit-rows').innerHTML = list.map((item, idx) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="sm:col-span-6 text-sm font-semibold">${item.name}</div>
+          <div class="sm:col-span-3">
+            <label class="text-[10px] text-slate-500 font-bold">Price (Rs.)</label>
+            <input type="number" min="0" value="${item.price}" data-edit-price="${idx}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-bold" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="text-[10px] text-slate-500 font-bold">Commission (Rs.)</label>
+            <input type="number" min="0" value="${item.comm}" data-edit-comm="${idx}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-bold" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('edit-category-select').addEventListener('change', renderEditRows);
+
+    document.getElementById('btn-edit-save').addEventListener('click', () => {
+      const cat = document.getElementById('edit-category-select').value;
+      const list = state.servicesCatalog[cat] || [];
+      document.querySelectorAll('[data-edit-price]').forEach((inp) => {
+        const idx = Number(inp.dataset.editPrice);
+        if (list[idx]) list[idx].price = Math.max(0, Number(inp.value) || 0);
+      });
+      document.querySelectorAll('[data-edit-comm]').forEach((inp) => {
+        const idx = Number(inp.dataset.editComm);
+        if (list[idx]) list[idx].comm = Math.max(0, Number(inp.value) || 0);
+      });
+      saveState();
+      renderServices();
+      calculateTotals();
+      showToast(`Saved prices & commissions for ${cat}.`);
+    });
+
+    document.getElementById('btn-save-receipt-notice').addEventListener('click', () => {
+      const val = document.getElementById('edit-receipt-notice').value.trim();
+      state.receiptNotice = (val || DEFAULT_RECEIPT_NOTICE).replace(/අහොසි/g, 'අහෝසි');
+      saveState();
+      showToast('Receipt notice saved.');
+    });
+
+    // Boot
+    loadState();
+    initDropdowns();
+    onCategoryChange();
+    renderJobs();
+    renderEarnings();
+  </script>
+</body>
+</html>
